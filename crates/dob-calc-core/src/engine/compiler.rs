@@ -230,40 +230,48 @@ impl<'a, 'b> Compiler<'a, 'b> {
         // 首池即便读出 -0.0 也是 `0.0 + (-0.0) = +0.0`，直接取列值会在负零上与 v1 末位分歧。
         let zero = b.konst(0.0);
         let mut acc = zero;
-        let mut add_col = |b: &mut RecipeBuilder, col: u16| {
-            let c = b.col(col, key);
-            acc = b.add(acc, c);
-        };
+        macro_rules! add_col {
+            ($b:ident, $col:expr) => {
+                let c = $b.col($col, key);
+                acc = $b.add(acc, c);
+            };
+        }
         if in_char {
-            add_col(b, AddCol::Char as u16);
+            add_col!(b, AddCol::Char as u16);
         }
         if in_melee {
-            add_col(b, AddCol::Melee as u16);
+            add_col!(b, AddCol::Melee as u16);
         }
         if in_ranged {
-            add_col(b, AddCol::Ranged as u16);
+            add_col!(b, AddCol::Ranged as u16);
         }
         // sum_mods
         if include_mods {
             if penetrates(name) {
-                add_col(b, AddCol::ModsScope0 as u16); // mods_char == mods_by_scope[0]（同键同实例集）
+                // 穿透双桶（角色桶 + 作用域桶）先合并再入总计：v1 `sum_mods` 在函数内
+                // 先加两桶、返回值再 `bonus +=`——IEEE 非结合下逐桶分别 += 末位可分歧。
+                let char_col = b.col(AddCol::ModsScope0 as u16, key);
                 if scope != Scope::Char
                     && let Some(bucket) = scope_bucket(scope)
                 {
-                    add_col(b, (AddCol::ModsScope0 as u16) + bucket as u16);
+                    let scope_col = b.col((AddCol::ModsScope0 as u16) + bucket as u16, key);
+                    let pair = b.add(char_col, scope_col);
+                    acc = b.add(acc, pair);
+                } else {
+                    acc = b.add(acc, char_col);
                 }
             } else if scope == Scope::Empty {
-                add_col(b, AddCol::ModsAll as u16);
+                add_col!(b, AddCol::ModsAll as u16);
             } else if let Some(bucket) = scope_bucket(scope) {
-                add_col(b, (AddCol::ModsScope0 as u16) + bucket as u16);
+                add_col!(b, (AddCol::ModsScope0 as u16) + bucket as u16);
             }
         }
         if bis && shared {
-            add_col(b, AddCol::Buffs as u16);
-            add_col(b, AddCol::ModsBuff as u16);
+            add_col!(b, AddCol::Buffs as u16);
+            add_col!(b, AddCol::ModsBuff as u16);
         }
         if shared {
-            add_col(b, AddCol::WeaponBuff as u16);
+            add_col!(b, AddCol::WeaponBuff as u16);
         }
         acc
     }

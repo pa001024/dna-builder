@@ -752,9 +752,6 @@ fn format_refs_statically_bounded(ctx: &BuildContext<'_>, format: &str) -> bool 
     true
 }
 
-/// 自定义变量的编译期常量值：表达式可完整常量折叠返回 Some；
-/// 含属性/面板/字段读取或解析失败返回 None（动态量，格式读取不可界定）。
-/// depth 是互引递归保险（病态数据防栈溢出，命中按动态处理）。
 thread_local! {
     /// 变量折叠 memo（按上下文指针分代）：折叠结果是变量名的纯函数
     /// （深度只决定「能否折完」不改变可折完时的数值）——
@@ -764,6 +761,9 @@ thread_local! {
         std::cell::RefCell::new((0, std::collections::HashMap::new()));
 }
 
+/// 自定义变量的编译期常量值：表达式可完整常量折叠返回 Some；
+/// 含属性/面板/字段读取或解析失败返回 None（动态量，格式读取不可界定）。
+/// depth 是互引递归保险（病态数据防栈溢出，命中按动态处理）。
 fn const_variable_value(ctx: &BuildContext<'_>, name: &str, depth: u32) -> Option<f64> {
     if depth >= 16 {
         return None;

@@ -836,8 +836,9 @@ impl<'a> Lowerer<'a> {
                     return Ok(object_value);
                 }
                 if property == "初始值" {
-                    if !force_attr
-                        && let Some((skill, index)) = self.find_field(&name, namespace.as_deref())
+                    // `!` 强制属性读不改变 `.初始值` 语义：解释器仍按字段表查初始值
+                    //（`attribute_value` 的对象求值与成员规则分两层）。
+                    if let Some((skill, index)) = self.find_field(&name, namespace.as_deref())
                     {
                         let field = &skill.fields[index];
                         // 伤害/治疗字段同样只读初始值（数值常量，不进伤害链）

@@ -902,9 +902,19 @@ impl<'a, 'b> Evaluator<'a, 'b> {
     /// ranged_multi × 条件BUFF增量 × 技能等级（`.初始值`/字段基础值随等级）。
     /// 校验侧用同一口径重建逐位比对——拒绝散列，位级硬约束下不接受碰撞。
     fn capture_field_inputs(&self) -> FieldInputsSnapshot {
+        // 缩放五键的缺省有效值是 1.0（`fields_with_attr` 口径）——快照必须按同口径
+        // 落位，否则「键缺失」与「显式 0」共享字段表；倍率三键缺省为 0。
         let scaling = crate::ast_eval::SCALING_KEYS
             .iter()
-            .map(|key| self.attrs.get(key).copied().unwrap_or(0.0).to_bits())
+            .map(|key| {
+                let default = if matches!(*key, "技能倍率加数" | "技能倍率乘数" | "技能倍率赋值")
+                {
+                    0.0
+                } else {
+                    1.0
+                };
+                self.attrs.get(key).copied().unwrap_or(default).to_bits()
+            })
             .collect();
         let mut cond_bits = Vec::new();
         for conditional in &self.conditional_props {
@@ -985,13 +995,8 @@ impl<'a, 'b> Evaluator<'a, 'b> {
     /// 持久缓存：输入快照（缩放键有效值 / ranged_multi / 条件BUFF增量 / 技能等级）
     /// 逐位一致即跨求值时代复用——探针/收敛 pass 间未变化的技能不再重建整表。
     pub fn fields_for(&mut self, key: &str) -> Option<Arc<Vec<super::models::SkillField>>> {
-        if let Some((stamp, found)) = self.store.skill_fields.get(key)
-            && *stamp == self.capture_field_inputs()
-        {
-            return Some(found.clone());
-        }
         // 召唤物技能：`summon_map` 读取缩放键之外的 attrs（召唤物攻击速度/范围/继承比例），
-        // 快照覆盖不全——该技能的字段读取放弃表达式级缓存
+        // 快照覆盖不全——该技能的字段读取放弃表达式级缓存（命中检查同样不得先行）。
         let has_summon = self
             .context
             .all_skills()
@@ -1000,6 +1005,10 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             .is_some();
         if has_summon {
             self.volatile();
+        } else if let Some((stamp, found)) = self.store.skill_fields.get(key)
+            && *stamp == self.capture_field_inputs()
+        {
+            return Some(found.clone());
         }
         let evaluator = &mut *self;
         let skill = evaluator
@@ -1014,11 +1023,13 @@ impl<'a, 'b> Evaluator<'a, 'b> {
                 evaluator.ranged_multi,
             ))
         };
-        let stamp = evaluator.capture_field_inputs();
-        evaluator
-            .store
-            .skill_fields
-            .insert(key.to_string(), (stamp, fields.clone()));
+        if !has_summon {
+            let stamp = evaluator.capture_field_inputs();
+            evaluator
+                .store
+                .skill_fields
+                .insert(key.to_string(), (stamp, fields.clone()));
+        }
         Some(fields)
     }
 
@@ -1338,6 +1349,10 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         if temporary.is_empty()
             && let Some(cached) = self.store.damage_cache.get(&cache_key)
         {
+            // 命中也要恢复伤害明细：`last_damage` 是会话级状态，
+            // 跨会话复用缓存时新会话的 `last_damage` 为 None——
+            // 不补写会让 `evaluate_on_context` 的分量明细缺失（冷算外露面的全字段快照）。
+            self.last_damage = Some(*cached);
             return *cached;
         }
 
