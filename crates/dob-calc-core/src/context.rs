@@ -277,13 +277,12 @@ pub struct BuildContext<'a> {
         Option<std::sync::Arc<crate::target_compile::TargetProgram>>,
     )>,
     /// endgame 写者结构缓存：`(plan 身份, 表达式覆盖签名, 写者产物)`——签名不一致即重建。
-    pub(crate) endgame_writers_cache: Option<
-        Vec<(
-            usize,
-            crate::engine::converge::ExprCoverage,
-            crate::engine::converge::Writers,
-        )>,
-    >,
+    pub(crate) endgame_writers_cache: Vec<(
+        u64,
+        crate::engine::converge::ExprCoverage,
+        Vec<crate::engine::converge::ExprWriter>,
+        Vec<[f64; 4]>,
+    )>,
 }
 
 /// 收敛表达式脚手架：pass 间不变的结构性事实（表达式集 + 命名空间扫描）。
@@ -640,7 +639,6 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 编译产物 Arc 克隆（调用方需跨借用持有 plan 的场景）。
-    #[allow(dead_code)]
     pub(crate) fn v2_plan_arc(&mut self) -> std::sync::Arc<crate::engine::plan::BuildPlan> {
         let _ = self.v2_eval();
         self.v2_cache.as_ref().expect("v2 cache").plan.clone()
@@ -904,7 +902,7 @@ impl<'a> BuildContext<'a> {
             cond_cert_state: 0,
             cond_inputs: std::collections::HashMap::new(),
             target_program: None,
-            endgame_writers_cache: None,
+            endgame_writers_cache: Vec::new(),
         };
 
         // `等级来源`：手动 BUFF 等级取来源侧有效技能等级（wasm 请求不再预改写）；
@@ -2704,26 +2702,16 @@ impl<'a> BuildContext<'a> {
             }
             // 攻击细分乘区：逐实例重算输出逐位比对（覆盖逃逸手表的聚合读）。
             if !reuse.atktype_entries.is_empty() {
-                let entries = reuse.atktype_entries.clone();
                 let mut evaluator = crate::ast_eval::Evaluator::with_full_panels(
                     self,
                     weapon.char.clone(),
                     panels_map.clone(),
                 );
-                for (cache_key, bonus_bits, independent_bits) in &entries {
+                for (cache_key, bonus_bits, independent_bits) in &reuse.atktype_entries {
                     let Some((base, name)) = cache_key.split_once("::") else {
                         continue;
                     };
                     let (bonus, independent) = evaluator.attack_type_bonuses_pub(base, Some(name));
-                    if std::env::var_os("DOBCC_ATKTYPE_DEBUG").is_some() {
-                        eprintln!(
-                            "atktype cmp {cache_key}: cur={:#x}/{:#x} cap={:#x}/{:#x}",
-                            bonus.to_bits(),
-                            independent.to_bits(),
-                            bonus_bits,
-                            independent_bits
-                        );
-                    }
                     if bonus.to_bits() != *bonus_bits || independent.to_bits() != *independent_bits
                     {
                         crate::prof::incr("probe::reuse_atktype_diff");
@@ -3103,6 +3091,24 @@ impl<'a> BuildContext<'a> {
     /// `verified`：收敛迭代的验证 pass。非验证 pass 用去回填面板求值（中间 pass 的面板
     /// 随 props 写入即作废，回填的嵌套收敛是纯浪费）；验证 pass 用回填面板按上游口径
     /// 终态求值——无写入即到达同一不动点，有写入则按上游路径继续全量迭代。
+    /// 协战 Native 输入供值（`peerattr::ns::name` / `peerfv::ns::name`）：
+    /// 编译 harness 与 endgame 收敛写者共用的逐字口径。
+    pub(crate) fn peer_native_feed(&mut self, key: &str) -> f64 {
+        let rest = &key[key.find("::").expect("peer key") + 2..];
+        let Some((ns, name)) = rest.split_once("::") else {
+            unreachable!()
+        };
+        if key.starts_with("peerattr::") {
+            self.team_side_of(ns)
+                .and_then(|side| self.peer_attribute(side, name))
+                .unwrap_or(0.0)
+        } else {
+            self.peer_skill_side_of(ns)
+                .and_then(|side| self.peer_skill_field(side, ns, name))
+                .unwrap_or(0.0)
+        }
+    }
+
     pub(crate) fn apply_buff_attr_impl(
         &mut self,
         attrs: &AttrMap,
@@ -3360,19 +3366,7 @@ impl<'a> BuildContext<'a> {
                         crate::expr_compile::InputDesc::Native(key, _)
                             if key.starts_with("peerattr::") || key.starts_with("peerfv::") =>
                         {
-                            let rest = &key[key.find("::").expect("peer key") + 2..];
-                            let Some((ns, name)) = rest.split_once("::") else {
-                                unreachable!()
-                            };
-                            if key.starts_with("peerattr::") {
-                                self.team_side_of(ns)
-                                    .and_then(|side| self.peer_attribute(side, name))
-                                    .unwrap_or(0.0)
-                            } else {
-                                self.peer_skill_side_of(ns)
-                                    .and_then(|side| self.peer_skill_field(side, ns, name))
-                                    .unwrap_or(0.0)
-                            }
+                            self.peer_native_feed(key)
                         }
                         // 目标求值编译专用输入种类不会出现在收敛表达式程序里
                         crate::expr_compile::InputDesc::Merged(..)

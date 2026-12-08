@@ -881,10 +881,23 @@ impl BuildPlan {
         pos: usize,
         width: usize,
     ) {
-        let ops = if bac.is_probe {
+        self.recompute_buff_key_ops(state, bac.is_probe, &bac.keys, pos, width);
+    }
+
+    /// 单键重折叠的键操作解析与执行（`is_probe`/`keys` 分解形态——
+    /// 调用方无需克隆整个模板即可复用同一折叠纪律）。
+    fn recompute_buff_key_ops(
+        &self,
+        state: &mut PlanState,
+        is_probe: bool,
+        keys: &[KeyOps],
+        pos: usize,
+        width: usize,
+    ) {
+        let ops = if is_probe {
             self.keyspace_ops[pos]
         } else {
-            bac.keys[pos]
+            keys[pos]
         };
         if ops.folded != NO_FOLD {
             self.recompute_key(state, AddCol::Buffs as u16, ops.folded, width);
@@ -900,7 +913,7 @@ impl BuildPlan {
 
     /// 收敛反馈写态直写（endgame）：写者层对写态槽的单键写入。
     /// 重折叠集合与 sync 同键变更的分支逐字同构；差异仅在写入值来源
-    /// （写者求值结果而非 live props）。返回写入是否改变写态（IEEE Option 语义）。
+    /// （写者求值结果而非 live props）。
     /// 通用槽不登记 `written`：写回 live 后的首次 sync 自然收编（收敛键进 live props），
     /// 中途废弃（回退 v1）的恢复走 `new_state` 全量重建，不依赖 written 清理。
     pub(crate) fn write_mod_prop(
@@ -909,12 +922,12 @@ impl BuildPlan {
         mod_pos: usize,
         pos: usize,
         value: Option<f64>,
-    ) -> bool {
+    ) {
         let mac = &self.mods[mod_pos];
         let width = self.keys.len() as usize;
         if mac.is_generic {
             if state.mods[mod_pos].props[pos] == value {
-                return false;
+                return;
             }
             state.mods[mod_pos].props[pos] = value;
             // 通用槽稀疏同步的清理面依赖 written 登记表：收敛写入绕过登记会让
@@ -951,10 +964,10 @@ impl BuildPlan {
             }
             self.recompute_key(state, RED_OFFSET as u16, ops.raw, width);
             self.recompute_key(state, AddCol::Series as u16, ops.raw, width);
-            return true;
+            return;
         }
         if state.mods[mod_pos].props[pos] == value {
-            return false;
+            return;
         }
         state.mods[mod_pos].props[pos] = value;
         let ops = mac.keys[pos];
@@ -987,7 +1000,6 @@ impl BuildPlan {
         if mac.is_series {
             self.recompute_key(state, AddCol::Series as u16, ops.raw, width);
         }
-        true
     }
 
     /// 收敛反馈写态直写（BUFF）：与 `recompute_probe_key` 的重折叠集合逐字同构。
@@ -997,10 +1009,10 @@ impl BuildPlan {
         buff_pos: usize,
         pos: usize,
         value: Option<f64>,
-    ) -> bool {
+    ) {
         let width = self.keys.len() as usize;
         if state.buffs[buff_pos].props[pos] == value {
-            return false;
+            return;
         }
         state.buffs[buff_pos].props[pos] = value;
         // 探针槽同 MOD 通用槽的登记表纪律（见 write_mod_prop）：写入即登记，
@@ -1011,22 +1023,8 @@ impl BuildPlan {
         {
             state.buffs[buff_pos].written.push(pos as u32);
         }
-        let ops = if self.buffs[buff_pos].is_probe {
-            self.keyspace_ops[pos]
-        } else {
-            self.buffs[buff_pos].keys[pos]
-        };
-        if ops.folded != NO_FOLD {
-            self.recompute_key(state, AddCol::Buffs as u16, ops.folded, width);
-        }
-        self.recompute_key(
-            state,
-            (MUL_OFFSET + MulCol::Buffs as usize) as u16,
-            ops.raw,
-            width,
-        );
-        self.recompute_key(state, RED_OFFSET as u16, ops.raw, width);
-        true
+        let bac = &self.buffs[buff_pos];
+        self.recompute_buff_key_ops(state, bac.is_probe, &bac.keys, pos, width);
     }
 
     /// `(段, 槽内下标)` → plan.mods 序位（窄模板与通用溢出槽同表查找）。

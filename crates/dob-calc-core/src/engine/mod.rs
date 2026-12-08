@@ -11,6 +11,9 @@
 pub mod cols;
 pub mod compiler;
 pub mod converge;
+// E1 反馈图分析器：实证证据工件（全夹具无环深度≤1 的形状断言测试）。
+// 运行期不依赖无环（迭代轨迹与 v1 逐位一致由控制流复制保证），生产编译不含此模块。
+#[cfg(test)]
 pub mod feedback;
 pub mod keys;
 pub mod panel;

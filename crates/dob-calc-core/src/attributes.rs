@@ -241,19 +241,21 @@ impl<'a> BuildContext<'a> {
         let oracle_mode = std::env::var_os("DOBCC_ENDGAME_ORACLE").is_some();
         let mut oracle_endgame: Option<AttrMap> = None;
         if (endgame_mode || oracle_mode) && !attr_applied {
-            let result = self.converge_endgame(attr_applied);
-            match (endgame_mode, result) {
-                (true, Some(attrs)) => {
-                    crate::prof::incr("endgame::hit");
-                    let exit_version = self.memo.version;
-                    self.memo.base_attrs[slot] = Some((exit_version, attrs.clone()));
-                    return attrs;
+            let result = self.converge_endgame();
+            if endgame_mode {
+                match result {
+                    Some(attrs) => {
+                        crate::prof::incr("endgame::hit");
+                        let exit_version = self.memo.version;
+                        self.memo.base_attrs[slot] = Some((exit_version, attrs.clone()));
+                        return attrs;
+                    }
+                    None => {
+                        crate::prof::incr("endgame::fallback");
+                    }
                 }
-                (true, None) => {
-                    crate::prof::incr("endgame::fallback");
-                }
-                (false, result) => oracle_endgame = result,
-                _ => {}
+            } else {
+                oracle_endgame = result;
             }
         }
         // attr 表达式可自反馈（如 buff.data 中 `近战暴伤` 读 `技能威力`，另有动态 attr 写 `技能威力`）：

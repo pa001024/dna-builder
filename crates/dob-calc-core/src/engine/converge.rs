@@ -105,6 +105,8 @@ struct CondWriter {
 #[derive(Debug, Clone)]
 struct CondPropWrite {
     pos: usize,
+    /// 写入键（构建期驻留——镜像刷新/回写共享，不再逐处重新解析）。
+    key: &'static str,
     value: CondPropValue,
     /// live props 的镜像（变更检测与回写；None = 键缺失）。
     mirror: Option<f64>,
@@ -120,13 +122,17 @@ enum CondPropValue {
 
 /// 表达式写者。
 #[derive(Debug, Clone)]
-struct ExprWriter {
+pub(crate) struct ExprWriter {
     buff_pos: usize,
     pos: usize,
     program: Arc<Program>,
     inputs: Vec<FrameInput>,
     /// own 快照池下标。
     own_idx: usize,
+    /// 写入键为封顶键时的 CAPPED 下标（构建期定型——own 快照更新用）。
+    own_capped: Option<usize>,
+    /// 写入键（构建期驻留——镜像刷新/回写共享）。
+    key: &'static str,
     coverage: f64,
     /// live props 的镜像（变更检测与回写；非参与 buff 写不进写态槽时镜像是唯一真值）。
     mirror: Option<f64>,
@@ -134,8 +140,8 @@ struct ExprWriter {
 
 #[derive(Debug, Clone)]
 enum FrameInput {
-    /// 封顶四键：`(capped(frame[slot]) − own[idx]).min(limit)`。
-    Capped(u32, f64, usize),
+    /// 封顶四键：`(capped(frame[slot]) − own[idx]).min(limit)`；limit 由 idx 查表。
+    Capped(u32, usize),
     /// 原*键：`frame[slot] − own[idx]`（未截断）。
     RawCapped(u32, usize),
     /// 充盈威力：base 段槽位 + finalize 汇总槽（两槽相加；base 缺失默认 1.0）。
@@ -176,13 +182,33 @@ pub(crate) struct Writers {
 }
 
 /// 表达式写者的覆盖签名：BUFF 集结构与表达式编译输入面。
+/// 表达式**文本与写键必须进签名**——仅按数量计数会让「同计数不同表达式」的
+/// 探针 BUFF 错误命中缓存的过期 Program（静默错误收敛，oracle 不可见）。
+/// props 空/非空不进签名：空 props 的 code buff 表达式永不求值 ⇒ 收敛写不进来
+/// ⇒ props 恒空（单调性：求值期的 props 变更只有收敛写入，空⇒非空的翻转不可达）。
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct ExprCoverage {
-    /// `(下标, 表达式数, 有 code)`——props 空/非空不进签名：
-    /// 空 props 的 code buff 表达式永不求值 ⇒ 收敛写不进来 ⇒ props 恒空
-    /// （单调性：求值期的 props 变更只有收敛写入，空⇒非空的翻转不可达，
-    /// 写者集对两个方向一致）。
-    pub buffs: Vec<(usize, usize, bool)>,
+    /// `(下标, 表达式内容指纹, 有 code)`——指纹覆盖逐条 (写键, 表达式文本)。
+    pub buffs: Vec<(usize, u64, bool)>,
+}
+
+/// 表达式集内容指纹（FNV-1a）：逐条写入键与表达式文本（v1 scaffold 指纹同口径）。
+fn expr_digest(buff: &crate::models::LeveledBuff) -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut mix = |bytes: &[u8]| {
+        for byte in bytes {
+            hash ^= u64::from(*byte);
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    };
+    mix(&(buff.attr_expressions.len() as u64).to_le_bytes());
+    for (key, expression) in buff.attr_expressions.iter() {
+        mix(key.as_bytes());
+        mix(&[0xff]);
+        mix(expression.as_bytes());
+        mix(&[0xff]);
+    }
+    hash
 }
 
 /// 键 → base 段输出槽位映射（slot+1 编码，0 = 不在输出集）。
@@ -233,8 +259,8 @@ fn resolve_attr_read(
 fn build_cond_writers(
     ctx: &mut BuildContext<'_>,
     plan: &Arc<BuildPlan>,
+    base_map: &[u32],
 ) -> Option<Vec<CondWriter>> {
-    let base_map = base_slot_map(plan);
     let values = ctx.condition_values();
     let tables = ctx.condition_tables(&values);
 
@@ -302,7 +328,12 @@ fn build_cond_writers(
                 _ => CondPropValue::Never,
             };
             let mirror = mod_.props.get(key).copied();
-            props.push(CondPropWrite { pos, value, mirror });
+            props.push(CondPropWrite {
+                pos,
+                key: crate::attrmap::intern(key),
+                value,
+                mirror,
+            });
         }
         conds.push(CondWriter {
             mod_pos,
@@ -319,9 +350,8 @@ fn build_cond_writers(
 fn build_expr_writers(
     ctx: &mut BuildContext<'_>,
     plan: &Arc<BuildPlan>,
+    base_map: &[u32],
 ) -> Option<(Vec<ExprWriter>, Vec<[f64; 4]>)> {
-    let base_map = base_slot_map(plan);
-
     // ---- 表达式写者 ----
     // 命名空间扫描（scaffold 逐字——面板在场性按全集表达式口径，含将回退者）
     let mut namespaces: Vec<String> = Vec::new();
@@ -448,12 +478,17 @@ fn build_expr_writers(
                 ));
             }
             let mirror = ctx.buffs[buff_pos].props.get(key).copied();
+            let own_capped = CAPPED_SKILL_ATTRS
+                .iter()
+                .position(|(capped, _)| *capped == key.as_str());
             exprs.push(ExprWriter {
                 buff_pos,
                 pos,
                 program,
                 inputs,
                 own_idx,
+                own_capped,
+                key: crate::attrmap::intern(key),
                 coverage,
                 mirror,
             });
@@ -469,7 +504,7 @@ fn expr_coverage(ctx: &BuildContext<'_>) -> ExprCoverage {
             .buffs
             .iter()
             .enumerate()
-            .map(|(index, buff)| (index, buff.attr_expressions.len(), buff.code.is_some()))
+            .map(|(index, buff)| (index, expr_digest(buff), buff.code.is_some()))
             .collect(),
     }
 }
@@ -496,17 +531,20 @@ fn lower_input(
                     .get(*name)
                     .map(|id| base_map[id as usize])
                     .unwrap_or(0);
-                return FrameInput::Capped(slot, limit, idx);
+                let _ = limit;
+                return FrameInput::Capped(slot, idx);
             }
-            for (idx, (capped, _)) in CAPPED_SKILL_ATTRS.iter().enumerate() {
-                if **name == format!("原{capped}") {
-                    let slot = plan
-                        .keys()
-                        .get(*capped)
-                        .map(|id| base_map[id as usize])
-                        .unwrap_or(0);
-                    return FrameInput::RawCapped(slot, idx);
-                }
+            if let Some(stripped) = name.strip_prefix('原')
+                && let Some(idx) = CAPPED_SKILL_ATTRS
+                    .iter()
+                    .position(|(capped, _)| *capped == stripped)
+            {
+                let slot = plan
+                    .keys()
+                    .get(CAPPED_SKILL_ATTRS[idx].0)
+                    .map(|id| base_map[id as usize])
+                    .unwrap_or(0);
+                return FrameInput::RawCapped(slot, idx);
             }
             if *name == "充盈威力" {
                 let base = plan
@@ -541,24 +579,9 @@ fn lower_input(
     }
 }
 
-/// 协战 Native 供值（与 v1 harness 逐字同口径；需 &mut —— peer 上下文惰性装配）。
+/// 协战 Native 供值（`BuildContext::peer_native_feed` 的静态转发——签名对齐输入下沉闭包）。
 fn peer_feed(ctx: &mut BuildContext<'_>, key: &str) -> f64 {
-    let Some(pos) = key.find("::") else {
-        return 0.0;
-    };
-    let rest = &key[pos + 2..];
-    let Some((ns, name)) = rest.split_once("::") else {
-        return 0.0;
-    };
-    if key.starts_with("peerattr::") {
-        ctx.team_side_of(ns)
-            .and_then(|side| ctx.peer_attribute(side, name))
-            .unwrap_or(0.0)
-    } else {
-        ctx.peer_skill_side_of(ns)
-            .and_then(|side| ctx.peer_skill_field(side, ns, name))
-            .unwrap_or(0.0)
-    }
+    ctx.peer_native_feed(key)
 }
 
 /// 面板键的槽位解析：`weapon_panels_impl` 键集构造 + 继承面板解析逐字。
@@ -682,24 +705,13 @@ fn refresh_writer_mirrors(ctx: &BuildContext<'_>, writers: &mut Writers, plan: &
         };
         if let Some(mod_) = ctx.mod_at(section, mac.index as usize) {
             for prop in writer.props.iter_mut() {
-                let key = if plan.mod_is_generic(writer.mod_pos) {
-                    plan.keys().name(prop.pos as u32)
-                } else {
-                    plan.keys().name(mac.keys[prop.pos].raw)
-                };
-                prop.mirror = mod_.props.get(key).copied();
+                prop.mirror = mod_.props.get(prop.key).copied();
             }
         }
     }
     for writer in writers.exprs.iter_mut() {
         if let Some(buff) = ctx.buffs.get(writer.buff_pos) {
-            let bac = &plan.buffs[writer.buff_pos];
-            let key = if plan.buff_is_probe(writer.buff_pos) {
-                plan.keys().name(writer.pos as u32)
-            } else {
-                plan.keys().name(bac.keys[writer.pos].raw)
-            };
-            writer.mirror = buff.props.get(key).copied();
+            writer.mirror = buff.props.get(writer.key).copied();
             writer.coverage = buff.coverage;
             writers.owns[writer.own_idx] =
                 CAPPED_SKILL_ATTRS.map(|(key, _)| buff.props.get(key).copied().unwrap_or(0.0));
@@ -711,71 +723,46 @@ impl<'a> BuildContext<'a> {
     /// endgame 收敛（design.md 会话六）：写者层 → 折叠 → recipe 三层迭代至写态稳定。
     /// 成功收敛返回终态 attrs（capped、finalize 前；v1 `base_attributes_cached` 出口逐字）
     /// 并回写 live props + 失效下游；不适用/失控返回 `None`（状态已复原，调用方走 v1）。
-    /// `attr_applied` 为 true 时跳过表达式层（v1 分支位逐字）。
-    pub(crate) fn converge_endgame(&mut self, attr_applied: bool) -> Option<AttrMap> {
+    pub(crate) fn converge_endgame(&mut self) -> Option<AttrMap> {
         crate::prof!("endgame::total");
         let plan = self.v2_plan_arc();
-        // 写者结构缓存：覆盖签名（实例集身份 + 条件/表达式结构）逐位一致即复用——
-        // 极性/类别计数、面板在场旗标、槽位解析全部由签名内事实决定；
-        // 镜像/own 按当前 live props 重初始化（探针收敛写过的 live 是每轮新真值）。
-        // 表达式写者结构缓存键：plan 身份 + 表达式覆盖（条件写者每轮现构——
-        // 其常量依赖 live 实例集，缓存不省真成本；表达式写者的面板旗标/槽位解析/
-        // 程序编译输入才是构建成本的全部，且对无条件探针进出完全不变）。
-        let mut writers = {
-            let conds = {
-                crate::prof!("endgame::build_conds");
-                build_cond_writers(self, &plan)?
-            };
-            // 缓存键用结构指纹而非 Arc 指针：plan 重编译后旧 Arc 可能释放，
-            // 新 plan 复用同址会让指针键错误命中（写者携带死键空间的槽位解析）；
-            // 指纹是编译输入的确定性哈希——同指纹同键空间同槽位（编译是纯函数）。
-            let plan_ptr = self
-                .v2_cache
-                .as_ref()
-                .map(|cache| cache.fingerprint)
-                .unwrap_or(0) as usize;
-            let expr_cov = expr_coverage(self);
-            let hit = self.endgame_writers_cache.as_ref().and_then(|cache| {
-                cache
-                    .iter()
-                    .find(|(ptr, ec, _)| *ptr == plan_ptr && *ec == expr_cov)
-                    .map(|(_, _, writers)| writers.clone())
-            });
-            let mut writers = match hit {
-                Some(writers) => {
-                    crate::prof::incr("endgame::writers_hit");
-                    writers
-                }
-                None => {
-                    crate::prof::incr("endgame::writers_miss");
-                    let (exprs, owns) = {
-                        crate::prof!("endgame::build_writers");
-                        build_expr_writers(self, &plan)?
-                    };
-                    let writers = Writers {
-                        conds: Vec::new(),
-                        exprs,
-                        owns,
-                    };
-                    let cache = self.endgame_writers_cache.get_or_insert_with(Vec::new);
-                    if cache.len() >= 4 {
-                        cache.remove(0);
-                    }
-                    cache.push((plan_ptr, expr_cov, writers.clone()));
-                    writers
-                }
-            };
-            writers.conds = conds;
-            // 镜像/own 统一按当前 live props 重初始化（命中缓存的镜像随上轮迭代漂移，
-            // 现构写者的镜像也随探针 live 变化——两者同源处理）
-            {
-                crate::prof!("endgame::refresh");
-                refresh_writer_mirrors(self, &mut writers, &plan);
-            }
-            writers
+        // 表达式写者缓存：`(结构指纹, 覆盖签名)` 命中即取出直接用、出口放回——
+        // 缓存无需保真副本（镜像/own 每轮按 live 全量重初始化），克隆开销归零。
+        // 指纹键而非 Arc 指针：plan 重编译后旧 Arc 可能释放，新 plan 复用同址会错误命中。
+        // 条件写者每轮现构（极性/类别常量依赖 live 实例集，缓存不省真成本）。
+        let base_map = base_slot_map(&plan);
+        let conds = {
+            crate::prof!("endgame::build_conds");
+            build_cond_writers(self, &plan, &base_map)?
         };
-        if attr_applied {
-            writers.exprs.clear();
+        let plan_fingerprint = self
+            .v2_cache
+            .as_ref()
+            .map(|cache| cache.fingerprint)
+            .unwrap_or(0);
+        let expr_cov = expr_coverage(self);
+        let hit_pos = self
+            .endgame_writers_cache
+            .iter()
+            .position(|(fp, ec, _, _)| *fp == plan_fingerprint && *ec == expr_cov);
+        let (exprs, owns) = match hit_pos {
+            Some(pos) => {
+                crate::prof::incr("endgame::writers_hit");
+                let entry = &mut self.endgame_writers_cache[pos];
+                (std::mem::take(&mut entry.2), std::mem::take(&mut entry.3))
+            }
+            None => {
+                crate::prof::incr("endgame::writers_miss");
+                crate::prof!("endgame::build_writers");
+                build_expr_writers(self, &plan, &base_map)?
+            }
+        };
+        let mut writers = Writers { conds, exprs, owns };
+        // 镜像/own 统一按当前 live props 重初始化（命中缓存的镜像随上轮迭代漂移，
+        // 现构写者的镜像也随探针 live 变化——两者同源处理）
+        {
+            crate::prof!("endgame::refresh");
+            refresh_writer_mirrors(self, &mut writers, &plan);
         }
         // 迭代前确保缓存按当前版本求值（首 pass 帧 = 初始写态的求值结果）
         {
@@ -792,18 +779,21 @@ impl<'a> BuildContext<'a> {
             cache.state = plan.new_state(self);
             cache.eval_version = None;
             self.v2_cache = Some(cache);
+            self.endgame_writers_putback(hit_pos, plan_fingerprint, expr_cov, writers);
             return None;
         }
-        // 终态 attrs 提取（exit pass 帧：finalize 前 base 输出 + 封顶钳制）
-        let slots = cache.state.slots().to_vec();
-        self.v2_cache = Some(cache);
+        // 终态 attrs 提取（exit pass 帧：finalize 前 base 输出 + 封顶钳制；
+        // slots 借用读取不复制——read_outputs 只吃切片）
         let attrs = {
-            let mut map = plan.read_outputs(&plan.base_outputs, &slots);
+            let slots = cache.state.slots();
+            let mut map = plan.read_outputs(&plan.base_outputs, slots);
             crate::attributes::apply_skill_attr_caps(&mut map);
             map
         };
+        self.v2_cache = Some(cache);
         // 写回 live props（净变更检测：与入口 live 比对，只在差异时重建 + 失效）
         let changed = self.endgame_writeback(&writers, &plan);
+        self.endgame_writers_putback(hit_pos, plan_fingerprint, expr_cov, writers);
         if changed {
             self.source_table = self.build_source_table();
             crate::prof::incr("bump::endgame_write");
@@ -811,6 +801,31 @@ impl<'a> BuildContext<'a> {
             self.invalidate_derived();
         }
         Some(attrs)
+    }
+
+    /// 写者归还：命中位放回取出的写者（镜像已漂移无所谓——下轮 refresh 重初始化）；
+    /// 未命中按签名登记新条目（容量 4 覆盖探针进出/移除态的多路乒乓）。
+    fn endgame_writers_putback(
+        &mut self,
+        hit_pos: Option<usize>,
+        fingerprint: u64,
+        coverage: ExprCoverage,
+        writers: Writers,
+    ) {
+        match hit_pos {
+            Some(pos) => {
+                let entry = &mut self.endgame_writers_cache[pos];
+                entry.2 = writers.exprs;
+                entry.3 = writers.owns;
+            }
+            None => {
+                let cache = &mut self.endgame_writers_cache;
+                if cache.len() >= 4 {
+                    cache.remove(0);
+                }
+                cache.push((fingerprint, coverage, writers.exprs, writers.owns));
+            }
+        }
     }
 
     /// 三层迭代主循环：控制流与 `base_attributes_cached` 逐字同构。
@@ -885,9 +900,9 @@ impl<'a> BuildContext<'a> {
                     let own = writers.owns[writer.own_idx];
                     for input in &writer.inputs {
                         let value = match input {
-                            FrameInput::Capped(slot, limit, idx) => {
-                                (frame.capped(*slot, *idx) - own[*idx]).min(*limit)
-                            }
+                            FrameInput::Capped(slot, idx) => (frame.capped(*slot, *idx)
+                                - own[*idx])
+                                .min(CAPPED_SKILL_ATTRS[*idx].1),
                             FrameInput::RawCapped(slot, idx) => frame.raw(*slot) - own[*idx],
                             FrameInput::Fullness { base, total } => {
                                 let base_value = if *base == 0 { 1.0 } else { frame.raw(*base) };
@@ -912,16 +927,9 @@ impl<'a> BuildContext<'a> {
                         writes.push((writer.buff_pos, writer.pos, Some(next)));
                         writer.mirror = Some(next);
                         expr_changed = true;
-                        // own 快照按写入键归属更新（下 pass 的 pass 入口口径）
-                        let key_id = if plan.buff_is_probe(writer.buff_pos) {
-                            writer.pos as u32
-                        } else {
-                            plan.buffs[writer.buff_pos].keys[writer.pos].raw
-                        };
-                        if let Some(idx) = CAPPED_SKILL_ATTRS
-                            .iter()
-                            .position(|(capped, _)| plan.keys().get(*capped) == Some(key_id))
-                        {
+                        // own 快照按写入键归属更新（下 pass 的 pass 入口口径；
+                        // 封顶归属构建期定型）
+                        if let Some(idx) = writer.own_capped {
                             writers.owns[writer.own_idx][idx] = next;
                         }
                     }
@@ -958,25 +966,19 @@ impl<'a> BuildContext<'a> {
                 _ => Section::Aura,
             };
             let index = mac.index as usize;
+            let Some(mod_) = self.mod_at_mut(section, index) else {
+                continue;
+            };
             for prop in &writer.props {
-                let key = if plan.mod_is_generic(writer.mod_pos) {
-                    plan.keys().name(prop.pos as u32)
-                } else {
-                    plan.keys().name(mac.keys[prop.pos].raw)
-                };
                 match prop.mirror {
                     Some(value) => {
-                        if let Some(mod_) = self.mod_at_mut(section, index) {
-                            if mod_.props.get(key).copied() != Some(value) {
-                                changed = true;
-                            }
-                            mod_.props.insert(key, value);
+                        if mod_.props.get(prop.key).copied() != Some(value) {
+                            changed = true;
+                            mod_.props.insert(prop.key, value);
                         }
                     }
                     None => {
-                        if let Some(mod_) = self.mod_at_mut(section, index)
-                            && mod_.props.remove(key).is_some()
-                        {
+                        if mod_.props.remove(prop.key).is_some() {
                             changed = true;
                         }
                     }
@@ -984,19 +986,12 @@ impl<'a> BuildContext<'a> {
             }
         }
         for writer in &writers.exprs {
-            let bac = &plan.buffs[writer.buff_pos];
-            let key = if plan.buff_is_probe(writer.buff_pos) {
-                plan.keys().name(writer.pos as u32)
-            } else {
-                plan.keys().name(bac.keys[writer.pos].raw)
-            };
             if let Some(value) = writer.mirror
                 && let Some(buff) = self.buffs.get_mut(writer.buff_pos)
+                && buff.props.get(writer.key).copied() != Some(value)
             {
-                if buff.props.get(key).copied() != Some(value) {
-                    changed = true;
-                }
-                buff.props.insert(key, value);
+                changed = true;
+                buff.props.insert(writer.key, value);
             }
         }
         changed
