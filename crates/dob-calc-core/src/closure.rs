@@ -74,24 +74,16 @@ pub(crate) fn attack_type_consumption_keys(ctx: &mut BuildContext<'_>) -> Vec<St
     };
     let mut keys: Vec<String> = Vec::new();
     if specs.is_empty() {
-        // 回退口径：全武器技能攻击类型字段（编译不可用的构筑保守覆盖）
-        let lists = ctx.skill_lists();
-        for (skills, weapon) in [
-            (&lists.melee, WeaponRef::Melee),
-            (&lists.ranged, WeaponRef::Ranged),
-            (&lists.skill, WeaponRef::Skill),
-        ] {
-            let effective = ctx.inherited_target(weapon);
-            let weapon_prefix = ctx.weapon_prefix_ref(effective).to_string();
-            if weapon_prefix.is_empty() {
-                continue;
-            }
-            for skill in skills.iter() {
-                for field in skill.fields.iter() {
-                    if !field.name.ends_with("伤害") {
-                        continue;
-                    }
-                    for type_prefix in attack_type_prefixes_of(&field.tags) {
+        // 回退口径：全技能攻击类型字段（编译不可用的构筑保守覆盖；角色技能含
+        // `武器` tag 的伤害字段同样消费攻击细分键——与求值器 all_skills 解析同口径）
+        for skill in ctx.all_skills() {
+            for field in skill.fields.iter() {
+                if !field.name.ends_with("伤害") {
+                    continue;
+                }
+                for type_prefix in attack_type_prefixes_of(&field.tags) {
+                    if let Some(weapon_prefix) = bound_weapon_prefix(ctx, &skill.name, &field.tags)
+                    {
                         push_attack_family(&mut keys, &weapon_prefix, type_prefix);
                     }
                 }
@@ -172,60 +164,78 @@ fn push_attack_family(keys: &mut Vec<String>, weapon_prefix: &str, type_prefix: 
 }
 
 /// 实例的攻击类型消费解析：字段 tag 攻击类型 + 武器绑定前缀（求值期同逻辑）。
-/// 无攻击类型 tag / 非武器字段返回 None（不消费攻击细分键）。
+/// 无攻击类型 tag 的字段不消费攻击细分键，返回 None。
 fn resolve_attack_type_consumption(
     ctx: &BuildContext<'_>,
     base: &str,
     field_name: &str,
 ) -> Option<(&'static str, String)> {
-    let lists = ctx.skill_lists();
-    let resolved = base;
-    let mut found: Option<(&crate::models::SkillField, WeaponRef)> = None;
-    for (skills, weapon) in [
-        (&lists.melee, WeaponRef::Melee),
-        (&lists.ranged, WeaponRef::Ranged),
-        (&lists.skill, WeaponRef::Skill),
-    ] {
-        for skill in skills.iter() {
-            if skill.name != resolved && skill.safe_name != resolved {
+    // 字段定位（`all_skills` 全序——角色技能在前：`攻击类型` tag 的角色字段
+    // （如 1201 回魂的 [漆黑之手]伤害）同样经 attack_type_bonuses 消费细分键；
+    // 仅扫武器列表会漏掉整族读取，探针短路键级不完备）
+    let mut found: Option<&crate::models::SkillField> = None;
+    for skill in ctx.all_skills() {
+        let matched = skill.name == base
+            || skill.safe_name == base
+            || crate::models::to_expr_identifier(&skill.name) == base;
+        if !matched {
+            // E/Q/P 别名：按角色技能位次解析（evaluator skill_keys 同口径）
+            let alias_index = match base {
+                "E" | "e" => Some(0usize),
+                "Q" | "q" => Some(1),
+                "P" | "p" => Some(2),
+                _ => None,
+            };
+            let alias_hit = alias_index
+                .and_then(|index| ctx.char.skills.get(index))
+                .is_some_and(|aliased| std::ptr::eq(aliased, skill));
+            if !alias_hit {
                 continue;
             }
-            if let Some(field) = skill.fields.iter().find(|field| {
-                field.safe_name.contains(field_name) || field.name.contains(field_name)
-            }) {
-                found = Some((field, weapon));
-                break;
-            }
         }
-        if found.is_some() {
+        if let Some(field) = skill
+            .fields
+            .iter()
+            .find(|field| field.safe_name.contains(field_name) || field.name.contains(field_name))
+        {
+            found = Some(field);
             break;
         }
     }
-    // 角色技能段（非武器列表）：字段无武器归属即不消费攻击细分键
-    let (field, weapon) = found?;
+    let field = found?;
     let type_prefix = attack_type_prefixes_of(&field.tags).into_iter().next()?;
-    // 武器绑定（bind_skill_weapon_key 同口径）：tag 武器 → 近战/远程/同律；
-    // 列表归属本身即绑定结果（武器技能字段恒带武器 tag）。
-    let tags = &field.tags;
-    let bound = if tags.iter().any(|tag| tag == "武器") {
-        if tags.iter().any(|tag| tag == "近战") {
-            WeaponRef::Melee
-        } else if tags.iter().any(|tag| tag == "远程") {
-            WeaponRef::Ranged
-        } else if ctx.skill_weapon.is_some() {
-            WeaponRef::Skill
-        } else {
-            weapon
+    let weapon_prefix = bound_weapon_prefix(ctx, base, &field.tags)?;
+    Some((type_prefix, weapon_prefix))
+}
+
+/// 武器绑定前缀解析（`compute_attack_type_bonuses` 逐字）：
+/// 命名空间本身已绑定武器（`weapons_by_base` 命中——含武器技能名与槽位名）时优先保留；
+/// 否则按字段 tag（`武器`+`近战/远程`，纯 `武器` 回同律）；最终回退选中武器再近战。
+/// 继承型同律解析为被继承武器，前缀为空（面板不存在）返回 None。
+fn bound_weapon_prefix(ctx: &BuildContext<'_>, base: &str, tags: &[String]) -> Option<String> {
+    let bound: Option<WeaponRef> = ctx.weapons_by_base().get(base).copied().or_else(|| {
+        if !tags.iter().any(|tag| tag == "武器") {
+            return None;
         }
-    } else {
-        return None;
-    };
-    let effective = ctx.inherited_target(bound);
-    let weapon_prefix = ctx.weapon_prefix_ref(effective).to_string();
-    if weapon_prefix.is_empty() {
+        if tags.iter().any(|tag| tag == "近战") {
+            Some(WeaponRef::Melee)
+        } else if tags.iter().any(|tag| tag == "远程") {
+            Some(WeaponRef::Ranged)
+        } else if ctx.skill_weapon.is_some() {
+            Some(WeaponRef::Skill)
+        } else {
+            None
+        }
+    });
+    let weapon = bound
+        .or_else(|| ctx.resolve_weapon_ref(None))
+        .unwrap_or(WeaponRef::Melee);
+    let effective = ctx.inherited_target(weapon);
+    let prefix = ctx.weapon_prefix_ref(effective);
+    if prefix.is_empty() {
         return None;
     }
-    Some((type_prefix, weapon_prefix))
+    Some(prefix.to_string())
 }
 
 /// 计算探针短路闭集。调用时机：扫描批次基准求值之后（probe_reuse 已捕获，
