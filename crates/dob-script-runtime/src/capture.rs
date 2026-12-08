@@ -52,7 +52,8 @@ pub enum UtilError {
     #[error("OpenCV 错误: {0}")]
     OpenCV(String),
 }
-pub fn hbitmap_to_bgr_mat(hbmp: HBITMAP) -> Result<Mat, UtilError> {
+/// 把 HBITMAP 读为 32bpp 自顶向下 BGRA Mat，GetDIBits 直写 Mat 内存。
+fn hbitmap_to_bgra_mat(hbmp: HBITMAP) -> Result<Mat, UtilError> {
     unsafe {
         // Query bitmap size via GetObjectW
         let mut bmp: BITMAP = zeroed();
@@ -68,7 +69,7 @@ pub fn hbitmap_to_bgr_mat(hbmp: HBITMAP) -> Result<Mat, UtilError> {
         let height = bmp.bmHeight.abs(); // ensure positive
 
         // Create a memory DC and select the bitmap
-        let hdc: HDC = CreateCompatibleDC(Some(HDC(std::ptr::null_mut())));
+        let hdc: HDC = CreateCompatibleDC(None);
         if hdc.0 == std::ptr::null_mut() {
             return Err(UtilError::WINAPI("CreateCompatibleDC failed".to_string()));
         }
@@ -96,15 +97,15 @@ pub fn hbitmap_to_bgr_mat(hbmp: HBITMAP) -> Result<Mat, UtilError> {
             bmiColors: [RGBQUAD::default(); 1],
         };
 
-        let stride = width as usize * 4;
-        let mut buf = vec![0u8; stride * height as usize];
-
+        // 自有 Mat 行连续，GetDIBits 直接写入像素缓冲
+        let mut mat_bgra = Mat::new_rows_cols(height, width, CV_8UC4)
+            .map_err(|e| UtilError::OpenCV(format!("Mat::new_rows_cols: {e}")))?;
         let scanlines = GetDIBits(
             hdc,
             hbmp,
             0,
             height as u32,
-            Some(buf.as_mut_ptr() as *mut _),
+            Some(mat_bgra.data_mut() as *mut _),
             &mut bmi,
             DIB_RGB_COLORS,
         );
@@ -116,57 +117,8 @@ pub fn hbitmap_to_bgr_mat(hbmp: HBITMAP) -> Result<Mat, UtilError> {
             return Err(UtilError::WINAPI("GetDIBits failed".to_string()));
         }
 
-        // Build OpenCV BGRA Mat (top-down)
-        let mut mat_bgra = Mat::new_rows_cols(height, width, CV_8UC4)
-            .map_err(|e| UtilError::OpenCV(format!("Mat::new_rows_cols: {e}")))?;
-        let dst = mat_bgra.data_mut() as *mut u8;
-        std::ptr::copy_nonoverlapping(buf.as_ptr(), dst, buf.len());
-
-        // Convert BGRA -> BGR
-        let mut mat_bgr = Mat::default();
-        imgproc::cvt_color(&mat_bgra, &mut mat_bgr, imgproc::COLOR_BGRA2BGR, 0)
-            .map_err(|e| UtilError::OpenCV(format!("cvtColor BGRA2BGR: {e}")))?;
-
-        Ok(mat_bgr)
+        Ok(mat_bgra)
     }
-}
-
-#[allow(unused)]
-pub fn get_color(hwnd: HWND, x: i32, y: i32) -> u32 {
-    use windows::Win32::Graphics::Gdi::GetPixel;
-    unsafe {
-        let (_window_rect, _client_rect, offset_x, offset_y) =
-            get_window_and_client_rect(hwnd).unwrap();
-        let hdc = GetWindowDC(Some(hwnd));
-        let ret = GetPixel(hdc, x + offset_x, y + offset_y);
-        ReleaseDC(Some(hwnd), hdc);
-        ret.0
-    }
-}
-#[allow(unused)]
-pub fn check_color(hwnd: HWND, x: i32, y: i32, color: i32) -> bool {
-    // 获取指定坐标的颜色
-    let pixel_value = get_color(hwnd, x, y);
-
-    // 将颜色转换为 RGB 格式
-    let r = ((pixel_value >> 16) & 0xFF) as u8;
-    let g = ((pixel_value >> 8) & 0xFF) as u8;
-    let b = (pixel_value & 0xFF) as u8;
-
-    // 将目标颜色转换为 RGB 格式
-    // 假设 color 是 i32 格式，其中高 8 位是 R，中间 8 位是 G，低 8 位是 B
-    let r_target = ((color >> 16) & 0xFF) as u8;
-    let g_target = ((color >> 8) & 0xFF) as u8;
-    let b_target = (color & 0xFF) as u8;
-
-    // 比较颜色
-    // 添加一些容差，因为颜色可能会有细微差异
-    let tolerance = 10;
-    let r_diff = (r as i32 - r_target as i32).abs();
-    let g_diff = (g as i32 - g_target as i32).abs();
-    let b_diff = (b as i32 - b_target as i32).abs();
-
-    r_diff <= tolerance && g_diff <= tolerance && b_diff <= tolerance
 }
 
 /// 检查并调整窗口大小。
@@ -174,42 +126,27 @@ pub fn check_color(hwnd: HWND, x: i32, y: i32, color: i32) -> bool {
 /// - `target_width/target_height` 为目标客户区宽高；
 /// - 当客户区尺寸不一致时，将窗口调整到目标尺寸并移动到 0,0。
 pub fn check_size(hwnd: HWND, target_width: i32, target_height: i32) -> bool {
-    use windows::Win32::Foundation::RECT;
-    use windows::Win32::UI::WindowsAndMessaging::{GetClientRect, GetWindowRect, MoveWindow};
+    use windows::Win32::UI::WindowsAndMessaging::MoveWindow;
 
     if hwnd.is_invalid() {
         return false;
     }
 
-    unsafe {
-        // 获取客户端区域矩形
-        let mut client_rect = RECT::default();
-        if GetClientRect(hwnd, &mut client_rect).is_err() {
-            println!("获取客户端区域失败");
-            return false;
-        }
+    let Ok((window_rect, client_rect, _, _)) = get_window_and_client_rect(hwnd, false) else {
+        println!("获取窗口/客户区矩形失败");
+        return false;
+    };
 
-        // 计算客户端区域宽度和高度
-        let client_width = client_rect.right - client_rect.left;
-        let client_height = client_rect.bottom - client_rect.top;
+    let client_width = client_rect.right - client_rect.left;
+    let client_height = client_rect.bottom - client_rect.top;
 
-        // 检查客户端区域大小是否为目标宽高
-        if client_width != target_width || client_height != target_height {
-            // 获取窗口矩形
-            let mut window_rect = RECT::default();
-            if GetWindowRect(hwnd, &mut window_rect).is_err() {
-                println!("获取窗口矩形失败");
-                return false;
-            }
+    if client_width != target_width || client_height != target_height {
+        let window_width = window_rect.right - window_rect.left;
+        let window_height = window_rect.bottom - window_rect.top;
+        let new_window_width = target_width + (window_width - client_width);
+        let new_window_height = target_height + (window_height - client_height);
 
-            // 计算窗口宽度和高度
-            let window_width = window_rect.right - window_rect.left;
-            let window_height = window_rect.bottom - window_rect.top;
-            // 计算新的窗口宽度和高度
-            let new_window_width = target_width + (window_width - client_width);
-            let new_window_height = target_height + (window_height - client_height);
-
-            // 调整窗口大小
+        unsafe {
             if MoveWindow(hwnd, 0, 0, new_window_width, new_window_height, true).is_err() {
                 return false;
             }
@@ -218,53 +155,40 @@ pub fn check_size(hwnd: HWND, target_width: i32, target_height: i32) -> bool {
 
     true
 }
-fn get_window_and_client_rect(hwnd: HWND) -> Result<(RECT, RECT, i32, i32), UtilError> {
-    unsafe {
-        let mut window_rect = RECT::default();
-        let mut client_rect = RECT::default();
-        // 获取窗口完整矩形（屏幕坐标系，包含非客户区）
-        GetWindowRect(hwnd, &mut window_rect)
-            .map_err(|e| UtilError::WINAPI(format!("GetWindowRect: {e}")))?;
-        // 获取客户区矩形（窗口相对坐标系，仅内部区域，left/top=0）
-        GetClientRect(hwnd, &mut client_rect)
-            .map_err(|e| UtilError::WINAPI(format!("GetClientRect: {e}")))?;
-        let mut client_origin = POINT::default();
-        let _ = ClientToScreen(hwnd, &mut client_origin);
-        let offset_x = client_origin.x - window_rect.left;
-        let offset_y = client_origin.y - window_rect.top;
 
-        Ok((window_rect, client_rect, offset_x, offset_y))
-    }
-}
-
-/// 获取 WGC 截图对齐所需的窗口/客户区信息。
+/// 获取窗口/客户区矩形与客户区在窗口内的偏移。
 ///
-/// 优先使用 DWM 的扩展窗口边界（不含阴影）作为基准矩形；
-/// 若 DWM 调用失败，则退回 GetWindowRect。
-fn get_window_and_client_rect_for_wgc(hwnd: HWND) -> Result<(RECT, RECT, i32, i32), UtilError> {
+/// `prefer_dwm` 为真时优先使用 DWM 扩展边框（不含阴影）作为基准矩形，用于 WGC 对齐；
+/// DWM 调用失败或为假时退回 GetWindowRect。
+/// 返回 `(基准矩形, 客户区矩形, offset_x, offset_y)`。
+fn get_window_and_client_rect(
+    hwnd: HWND,
+    prefer_dwm: bool,
+) -> Result<(RECT, RECT, i32, i32), UtilError> {
     unsafe {
         let mut base_rect = RECT::default();
         let mut client_rect = RECT::default();
-
-        // 兜底：先拿到 GetWindowRect，供 DWM 失败时使用
+        // 窗口完整矩形（屏幕坐标系，包含非客户区）
         GetWindowRect(hwnd, &mut base_rect)
             .map_err(|e| UtilError::WINAPI(format!("GetWindowRect: {e}")))?;
 
-        // 对齐 WGC：扩展边框矩形不包含阴影区域
-        let mut dwm_rect = RECT::default();
-        let dwm_result = DwmGetWindowAttribute(
-            hwnd,
-            DWMWA_EXTENDED_FRAME_BOUNDS,
-            &mut dwm_rect as *mut _ as *mut _,
-            std::mem::size_of::<RECT>() as u32,
-        );
-        if dwm_result.is_ok() {
-            base_rect = dwm_rect;
+        if prefer_dwm {
+            let mut dwm_rect = RECT::default();
+            if DwmGetWindowAttribute(
+                hwnd,
+                DWMWA_EXTENDED_FRAME_BOUNDS,
+                &mut dwm_rect as *mut _ as *mut _,
+                std::mem::size_of::<RECT>() as u32,
+            )
+            .is_ok()
+            {
+                base_rect = dwm_rect;
+            }
         }
 
+        // 客户区矩形（窗口相对坐标系，仅内部区域，left/top=0）
         GetClientRect(hwnd, &mut client_rect)
             .map_err(|e| UtilError::WINAPI(format!("GetClientRect: {e}")))?;
-
         let mut client_origin = POINT::default();
         let _ = ClientToScreen(hwnd, &mut client_origin);
         let offset_x = client_origin.x - base_rect.left;
@@ -295,16 +219,19 @@ fn normalize_roi_in_bounds(
         return None;
     }
 
-    let start_x = x.clamp(0, bound_w);
-    let start_y = y.clamp(0, bound_h);
-    let end_x = (x as i64 + w as i64).clamp(0, bound_w as i64) as i32;
-    let end_y = (y as i64 + h as i64).clamp(0, bound_h as i64) as i32;
-    let out_w = end_x - start_x;
-    let out_h = end_y - start_y;
-    if out_w <= 0 || out_h <= 0 {
+    let (x0, x1) = clamp_span(x, w as i64, bound_w)?;
+    let (y0, y1) = clamp_span(y, h as i64, bound_h)?;
+    Some((x0, y0, x1 - x0, y1 - y0))
+}
+
+/// 将 `[start, start+len)` 区段钳制到 `[0, bound)` 内，返回 `(s0, s1)`，空区间返回 None。
+fn clamp_span(start: i32, len: i64, bound: i32) -> Option<(i32, i32)> {
+    let s0 = start.clamp(0, bound);
+    let s1 = (start as i64 + len).clamp(0, bound as i64) as i32;
+    if s1 <= s0 {
         return None;
     }
-    Some((start_x, start_y, out_w, out_h))
+    Some((s0, s1))
 }
 
 /// 为窗口创建 WGC 采集项。
@@ -339,53 +266,50 @@ const WGC_SERVER_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 const WGC_ALIGNMENT_TTL: Duration = Duration::from_millis(250);
 /// 新建服务器后的首帧等待上限。
 const WGC_FIRST_FRAME_WAIT: Duration = Duration::from_millis(100);
+/// 消费者和待取帧各可能持有一个槽位，第三个槽位留给采集端。
+const WGC_FRAME_POOL_BUFFERS: i32 = 3;
 
-/// 可复用的 CPU 可读 Staging 纹理，只按 ROI 尺寸创建。
-struct CpuStagingSurface {
+/// 常驻 GPU 纹理及其创建参数缓存。
+struct GpuSurface {
     texture: ID3D11Texture2D,
-    width: u32,
-    height: u32,
-    format_code: i32,
+    desc: D3D11_TEXTURE2D_DESC,
 }
 
-/// 确保 Staging 纹理与源尺寸/格式匹配，失配时重建。
-fn ensure_cpu_staging_surface(
+impl GpuSurface {
+    fn matches(&self, desc: &D3D11_TEXTURE2D_DESC) -> bool {
+        self.desc.Width == desc.Width
+            && self.desc.Height == desc.Height
+            && self.desc.Format.0 == desc.Format.0
+    }
+}
+
+/// 确保槽位纹理与 desc 的尺寸/格式匹配，失配时按给定 usage/cpu_access 重建。
+fn ensure_gpu_surface(
     device: &ID3D11Device,
-    staging_surface: &mut Option<CpuStagingSurface>,
-    src_desc: &D3D11_TEXTURE2D_DESC,
-) -> Option<ID3D11Texture2D> {
-    let need_recreate = staging_surface
-        .as_ref()
-        .map(|state| {
-            state.width != src_desc.Width
-                || state.height != src_desc.Height
-                || state.format_code != src_desc.Format.0
-        })
-        .unwrap_or(true);
+    slot: &mut Option<GpuSurface>,
+    desc: &D3D11_TEXTURE2D_DESC,
+    usage: D3D11_USAGE,
+    cpu_access: u32,
+) -> Option<()> {
+    if slot.as_ref().map(|s| !s.matches(desc)).unwrap_or(true) {
+        let mut new_desc = *desc;
+        new_desc.Usage = usage;
+        new_desc.BindFlags = 0;
+        new_desc.CPUAccessFlags = cpu_access;
+        new_desc.MiscFlags = 0;
 
-    if need_recreate {
-        let mut staging_desc = *src_desc;
-        staging_desc.Usage = D3D11_USAGE_STAGING;
-        staging_desc.BindFlags = 0;
-        staging_desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ.0 as u32;
-        staging_desc.MiscFlags = 0;
-
-        let mut staging_tex = None;
+        let mut texture = None;
         unsafe {
             device
-                .CreateTexture2D(&staging_desc, None, Some(&mut staging_tex))
+                .CreateTexture2D(&new_desc, None, Some(&mut texture))
                 .ok()?
         };
-        let staging_tex = staging_tex?;
-        *staging_surface = Some(CpuStagingSurface {
-            texture: staging_tex.clone(),
-            width: src_desc.Width,
-            height: src_desc.Height,
-            format_code: src_desc.Format.0,
+        *slot = Some(GpuSurface {
+            texture: texture?,
+            desc: new_desc,
         });
     }
-
-    staging_surface.as_ref().map(|state| state.texture.clone())
+    Some(())
 }
 
 #[derive(Default)]
@@ -412,16 +336,32 @@ struct GpuPipeline {
     last_size: SizeInt32,
     target_hwnd: HWND,
 
-    latest_gpu: Option<ID3D11Texture2D>,
-    latest_gpu_w: u32,
-    latest_gpu_h: u32,
-    latest_gpu_format: i32,
+    latest_gpu: Option<GpuSurface>,
     published_seq: u64,
 
-    staging_surface: Option<CpuStagingSurface>,
-    frame_arrived_token: Option<i64>,
-    alignment_cache: Option<(i32, i32, i32, i32, i32, i32)>,
-    alignment_cached_at: Option<Instant>,
+    staging_surface: Option<GpuSurface>,
+    frame_arrived_token: i64,
+    alignment_cache: Option<(Instant, WindowGeometry)>,
+}
+
+/// 窗口几何：基准窗口矩形与客户区尺寸、客户区在窗口内的偏移。
+#[derive(Clone, Copy)]
+struct WindowGeometry {
+    window_w: i32,
+    window_h: i32,
+    client_w: i32,
+    client_h: i32,
+    offset_x: i32,
+    offset_y: i32,
+}
+
+/// 客户区在纹理中的可视区域：view 为纹理像素尺寸，crop 为左上角在纹理中的像素位置。
+#[derive(Clone, Copy)]
+struct SourceView {
+    view_w: i32,
+    view_h: i32,
+    crop_x: i32,
+    crop_y: i32,
 }
 
 impl GpuPipeline {
@@ -437,142 +377,137 @@ impl GpuPipeline {
             return;
         }
 
-        if let Ok(content) = frame.ContentSize() {
-            if content.Width != self.last_size.Width || content.Height != self.last_size.Height {
-                self.last_size = content;
-                let _ = self.frame_pool.Recreate(
-                    &self.winrt_device,
-                    DirectXPixelFormat::B8G8R8A8UIntNormalized,
-                    2,
-                    content,
-                );
-            }
+        let content = frame.ContentSize().ok();
+
+        if ensure_gpu_surface(
+            &self.d3d_device,
+            &mut self.latest_gpu,
+            &tex_desc,
+            D3D11_USAGE_DEFAULT,
+            0,
+        )
+        .is_none()
+        {
+            return;
         }
 
-        let need_recreate = self
-            .latest_gpu
-            .as_ref()
-            .map(|_| {
-                self.latest_gpu_w != tex_desc.Width
-                    || self.latest_gpu_h != tex_desc.Height
-                    || self.latest_gpu_format != tex_desc.Format.0
-            })
-            .unwrap_or(true);
-        if need_recreate {
-            let mut gpu_desc = tex_desc;
-            gpu_desc.Usage = D3D11_USAGE_DEFAULT;
-            gpu_desc.BindFlags = 0;
-            gpu_desc.CPUAccessFlags = 0;
-            gpu_desc.MiscFlags = 0;
-            let mut gpu_tex = None;
-            let created = unsafe {
-                self.d3d_device
-                    .CreateTexture2D(&gpu_desc, None, Some(&mut gpu_tex))
-                    .is_ok()
-            };
-            if !created {
+        {
+            let Some(surface) = self.latest_gpu.as_ref() else {
                 return;
-            }
-            match gpu_tex {
-                Some(t) => {
-                    self.latest_gpu = Some(t);
-                    self.latest_gpu_w = tex_desc.Width;
-                    self.latest_gpu_h = tex_desc.Height;
-                    self.latest_gpu_format = tex_desc.Format.0;
-                }
-                None => return,
+            };
+            unsafe { self.d3d_context.CopyResource(&surface.texture, &texture) };
+            drop(frame);
+        }
+        self.published_seq += 1;
+        stats.gpu_frames += 1;
+
+        if let Some(content) = content {
+            if (content.Width != self.last_size.Width || content.Height != self.last_size.Height)
+                && self
+                    .frame_pool
+                    .Recreate(
+                        &self.winrt_device,
+                        DirectXPixelFormat::B8G8R8A8UIntNormalized,
+                        WGC_FRAME_POOL_BUFFERS,
+                        content,
+                    )
+                    .is_ok()
+            {
+                self.last_size = content;
+                self.alignment_cache = None;
             }
         }
-
-        let src_res: ID3D11Texture2D = texture;
-        let Some(dst_tex) = self.latest_gpu.clone() else {
-            return;
-        };
-        let (Ok(dst_res), Ok(src_res)) = (
-            dst_tex.cast::<ID3D11Resource>(),
-            src_res.cast::<ID3D11Resource>(),
-        ) else {
-            return;
-        };
-        unsafe { self.d3d_context.CopyResource(&dst_res, &src_res) };
-        self.published_seq = self.published_seq.wrapping_add(1);
-        stats.gpu_frames += 1;
     }
 
     /// 计算客户区在纹理中的可视区域。
-    /// 返回 `(client_w, client_h, view_w, view_h, crop_x, crop_y)`，前两者为逻辑尺寸，后四者为纹理像素。
-    fn source_view(&mut self, tex_w: i32, tex_h: i32) -> Option<(i32, i32, i32, i32, i32, i32)> {
+    fn source_view(&mut self, tex_w: i32, tex_h: i32) -> Option<(i32, i32, SourceView)> {
         let should_refresh = self
-            .alignment_cached_at
-            .map(|ts| ts.elapsed() >= WGC_ALIGNMENT_TTL)
+            .alignment_cache
+            .map(|(ts, _)| ts.elapsed() >= WGC_ALIGNMENT_TTL)
             .unwrap_or(true);
         if should_refresh {
-            self.alignment_cache = get_window_and_client_rect_for_wgc(self.target_hwnd)
-                .ok()
-                .map(|(window_rect, client_rect, ox, oy)| {
+            self.alignment_cache = get_window_and_client_rect(self.target_hwnd, true).ok().map(
+                |(window_rect, client_rect, ox, oy)| {
                     (
-                        (window_rect.right - window_rect.left).max(1),
-                        (window_rect.bottom - window_rect.top).max(1),
-                        (client_rect.right - client_rect.left).max(1),
-                        (client_rect.bottom - client_rect.top).max(1),
-                        ox.max(0),
-                        oy.max(0),
+                        Instant::now(),
+                        WindowGeometry {
+                            window_w: (window_rect.right - window_rect.left).max(1),
+                            window_h: (window_rect.bottom - window_rect.top).max(1),
+                            client_w: (client_rect.right - client_rect.left).max(1),
+                            client_h: (client_rect.bottom - client_rect.top).max(1),
+                            offset_x: ox.max(0),
+                            offset_y: oy.max(0),
+                        },
                     )
-                });
-            self.alignment_cached_at = Some(Instant::now());
+                },
+            );
         }
-        let (window_w, window_h, client_w, client_h, offset_x, offset_y) = self
+        let geometry = self
             .alignment_cache
-            .unwrap_or((tex_w, tex_h, tex_w, tex_h, 0, 0));
+            .map(|(_, g)| g)
+            .unwrap_or(WindowGeometry {
+                window_w: tex_w,
+                window_h: tex_h,
+                client_w: tex_w,
+                client_h: tex_h,
+                offset_x: 0,
+                offset_y: 0,
+            });
 
         let tex_w_f = tex_w as f64;
         let tex_h_f = tex_h as f64;
-        let sx_window = tex_w_f / window_w as f64;
-        let sy_window = tex_h_f / window_h as f64;
-        let sx_client = tex_w_f / client_w as f64;
-        let sy_client = tex_h_f / client_h as f64;
+        let sx_window = tex_w_f / geometry.window_w as f64;
+        let sy_window = tex_h_f / geometry.window_h as f64;
+        let sx_client = tex_w_f / geometry.client_w as f64;
+        let sy_client = tex_h_f / geometry.client_h as f64;
 
-        let (view_w, view_h, crop_x, crop_y) =
-            if (sx_window - sy_window).abs() + 1e-6 < (sx_client - sy_client).abs() {
-                let crop_x = ((offset_x as f64) * sx_window).round() as i32;
-                let crop_y = ((offset_y as f64) * sy_window).round() as i32;
-                let crop_x = crop_x.clamp(0, tex_w - 1);
-                let crop_y = crop_y.clamp(0, tex_h - 1);
-                let view_w = ((client_w as f64) * sx_window).round() as i32;
-                let view_h = ((client_h as f64) * sy_window).round() as i32;
-                let view_w = view_w.clamp(1, tex_w - crop_x);
-                let view_h = view_h.clamp(1, tex_h - crop_y);
-                (view_w, view_h, crop_x, crop_y)
-            } else {
-                let view_w = client_w.min(tex_w).max(1);
-                let view_h = client_h.min(tex_h).max(1);
-                (view_w, view_h, 0, 0)
-            };
-        Some((client_w, client_h, view_w, view_h, crop_x, crop_y))
+        let view = if (sx_window - sy_window).abs() + 1e-6 < (sx_client - sy_client).abs() {
+            let crop_x = ((geometry.offset_x as f64) * sx_window).round() as i32;
+            let crop_y = ((geometry.offset_y as f64) * sy_window).round() as i32;
+            let crop_x = crop_x.clamp(0, tex_w - 1);
+            let crop_y = crop_y.clamp(0, tex_h - 1);
+            let view_w = ((geometry.client_w as f64) * sx_window).round() as i32;
+            let view_h = ((geometry.client_h as f64) * sy_window).round() as i32;
+            SourceView {
+                view_w: view_w.clamp(1, tex_w - crop_x),
+                view_h: view_h.clamp(1, tex_h - crop_y),
+                crop_x,
+                crop_y,
+            }
+        } else {
+            SourceView {
+                view_w: geometry.client_w.min(tex_w).max(1),
+                view_h: geometry.client_h.min(tex_h).max(1),
+                crop_x: 0,
+                crop_y: 0,
+            }
+        };
+        Some((geometry.client_w, geometry.client_h, view))
     }
 
     /// 从常驻 GPU 纹理回读 ROI，输出 BGR Mat。
     fn readback_roi(&mut self, roi: Option<(i32, i32, i32, i32)>) -> Option<Box<Mat>> {
-        let gpu = self.latest_gpu.clone()?;
-        let tex_w = self.latest_gpu_w as i32;
-        let tex_h = self.latest_gpu_h as i32;
+        let tex_w = self.latest_gpu.as_ref()?.desc.Width as i32;
+        let tex_h = self.latest_gpu.as_ref()?.desc.Height as i32;
 
-        let (client_w, client_h, view_w, view_h, crop_x, crop_y) =
-            self.source_view(tex_w, tex_h)?;
+        let (client_w, client_h, view) = self.source_view(tex_w, tex_h)?;
         let (roi_x, roi_y, roi_w, roi_h) = normalize_roi_in_bounds(client_w, client_h, roi)?;
         let src_box = compute_roi_box(
-            tex_w, tex_h, client_w, client_h, view_w, view_h, crop_x, crop_y, roi_x, roi_y, roi_w,
-            roi_h,
+            tex_w, tex_h, client_w, client_h, &view, roi_x, roi_y, roi_w, roi_h,
         )?;
         let out_w = (src_box.2 - src_box.0).max(1);
         let out_h = (src_box.3 - src_box.1).max(1);
 
-        let mut want_desc = D3D11_TEXTURE2D_DESC::default();
-        unsafe { gpu.GetDesc(&mut want_desc) };
+        let mut want_desc = self.latest_gpu.as_ref()?.desc;
         want_desc.Width = out_w as u32;
         want_desc.Height = out_h as u32;
-        let staging =
-            ensure_cpu_staging_surface(&self.d3d_device, &mut self.staging_surface, &want_desc)?;
+        ensure_gpu_surface(
+            &self.d3d_device,
+            &mut self.staging_surface,
+            &want_desc,
+            D3D11_USAGE_STAGING,
+            D3D11_CPU_ACCESS_READ.0 as u32,
+        )?;
 
         let src_box_d3d = D3D11_BOX {
             left: src_box.0 as u32,
@@ -582,20 +517,16 @@ impl GpuPipeline {
             bottom: src_box.3 as u32,
             back: 1,
         };
-        let (Ok(dst_res), Ok(src_res)) = (
-            staging.cast::<ID3D11Resource>(),
-            gpu.cast::<ID3D11Resource>(),
-        ) else {
-            return None;
-        };
+        let gpu = &self.latest_gpu.as_ref()?.texture;
+        let staging = &self.staging_surface.as_ref()?.texture;
         unsafe {
             self.d3d_context.CopySubresourceRegion(
-                &dst_res,
+                staging,
                 0,
                 0,
                 0,
                 0,
-                &src_res,
+                gpu,
                 0,
                 Some(&src_box_d3d as *const D3D11_BOX),
             )
@@ -604,61 +535,48 @@ impl GpuPipeline {
         let mut mapped = Default::default();
         unsafe {
             self.d3d_context
-                .Map(&staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))
+                .Map(staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))
                 .ok()?;
         }
-        let _unmap_guard = guard((), |_| unsafe { self.d3d_context.Unmap(&staging, 0) });
+        let _unmap_guard = guard((), |_| unsafe { self.d3d_context.Unmap(staging, 0) });
 
-        let mut mat_bgra = unsafe { Mat::new_rows_cols(out_h, out_w, CV_8UC4).ok()? };
-        let src_stride = mapped.RowPitch as usize;
-        let dst_stride = out_w as usize * 4;
-        let src_ptr = mapped.pData as *const u8;
-        let dst_ptr = mat_bgra.data_mut();
-        if src_stride == dst_stride {
-            unsafe {
-                std::ptr::copy_nonoverlapping(src_ptr, dst_ptr, dst_stride * out_h as usize);
-            }
-        } else {
-            for r in 0..out_h {
-                let src_off = r as usize * src_stride;
-                let dst_off = r as usize * dst_stride;
-                unsafe {
-                    std::ptr::copy_nonoverlapping(
-                        src_ptr.add(src_off),
-                        dst_ptr.add(dst_off),
-                        dst_stride,
-                    );
-                }
-            }
-        }
-
-        let mut mat_bgr = Mat::default();
-        imgproc::cvt_color(&mat_bgra, &mut mat_bgr, imgproc::COLOR_BGRA2BGR, 0).ok()?;
+        // 零拷贝视图直接覆在映射内存上，cvtColor 原生支持 stride；头 Mat 不持有数据，
+        // 必须在 Unmap 守卫之前析构（内层作用域保证）。
+        let mat_bgr = {
+            let mat_bgra = unsafe {
+                Mat::new_rows_cols_with_data_unsafe(
+                    out_h,
+                    out_w,
+                    CV_8UC4,
+                    mapped.pData,
+                    mapped.RowPitch as usize,
+                )
+                .ok()?
+            };
+            let mut mat_bgr = Mat::default();
+            imgproc::cvt_color(&mat_bgra, &mut mat_bgr, imgproc::COLOR_BGRA2BGR, 0).ok()?;
+            mat_bgr
+        };
         Some(Box::new(mat_bgr))
     }
 }
 
 impl Drop for GpuPipeline {
     fn drop(&mut self) {
-        if let Some(token) = self.frame_arrived_token.take() {
-            let _ = self.frame_pool.RemoveFrameArrived(token);
-        }
+        let _ = self.frame_pool.RemoveFrameArrived(self.frame_arrived_token);
         let _ = self.session.Close();
         let _ = self.frame_pool.Close();
     }
 }
 
 /// 将逻辑 ROI 映射为纹理像素盒 `(x0, y0, x1, y1)`，非法返回 `None`。
-/// `tex_*` 为纹理尺寸，`client_*` 为逻辑客户区尺寸，`view_*/crop_*` 描述客户区在纹理中的位置，`roi_*` 为已归一化的逻辑 ROI。
+/// `tex_*` 为纹理尺寸，`client_*` 为逻辑客户区尺寸，`view` 描述客户区在纹理中的位置，`roi_*` 为已归一化的逻辑 ROI。
 fn compute_roi_box(
     tex_w: i32,
     tex_h: i32,
     client_w: i32,
     client_h: i32,
-    view_w: i32,
-    view_h: i32,
-    crop_x: i32,
-    crop_y: i32,
+    view: &SourceView,
     roi_x: i32,
     roi_y: i32,
     roi_w: i32,
@@ -670,28 +588,23 @@ fn compute_roi_box(
     if roi_w <= 0 || roi_h <= 0 {
         return None;
     }
-    let sx = view_w as f64 / client_w as f64;
-    let sy = view_h as f64 / client_h as f64;
-    let x0 = crop_x + (roi_x as f64 * sx).round() as i32;
-    let y0 = crop_y + (roi_y as f64 * sy).round() as i32;
+    let sx = view.view_w as f64 / client_w as f64;
+    let sy = view.view_h as f64 / client_h as f64;
+    let x0 = view.crop_x + (roi_x as f64 * sx).round() as i32;
+    let y0 = view.crop_y + (roi_y as f64 * sy).round() as i32;
     let w = (roi_w as f64 * sx).round() as i32;
     let h = (roi_h as f64 * sy).round() as i32;
     if w <= 0 || h <= 0 {
         return None;
     }
-    let x0 = x0.clamp(0, tex_w);
-    let y0 = y0.clamp(0, tex_h);
-    let x1 = (x0 as i64 + w as i64).clamp(0, tex_w as i64) as i32;
-    let y1 = (y0 as i64 + h as i64).clamp(0, tex_h as i64) as i32;
-    if x1 <= x0 || y1 <= y0 {
-        return None;
-    }
+    let (x0, x1) = clamp_span(x0, w as i64, tex_w)?;
+    let (y0, y1) = clamp_span(y0, h as i64, tex_h)?;
     Some((x0, y0, x1, y1))
 }
 
-/// 无新帧时复用的 CPU 帧缓存。
-struct CpuFrameCache {
-    mat: Option<Box<Mat>>,
+/// 无新帧时复用的 CPU 帧缓存，三字段作为整体同写同换。
+struct CpuFrame {
+    mat: Box<Mat>,
     roi: Option<(i32, i32, i32, i32)>,
     seq: u64,
 }
@@ -699,9 +612,9 @@ struct CpuFrameCache {
 /// per-hwnd 常驻采集服务器，归属脚本执行线程。
 struct WgcCaptureServer {
     pipeline: GpuPipeline,
-    cpu_cache: CpuFrameCache,
-    frame_signal: Arc<(Mutex<u64>, Condvar)>,
-    frame_seen: u64,
+    cpu_cache: Option<CpuFrame>,
+    pending_frame: Arc<(Mutex<Option<Direct3D11CaptureFrame>>, Condvar)>,
+    cold_start_pending: bool,
     last_fetch: Instant,
     stats: WgcStats,
 }
@@ -721,21 +634,32 @@ impl WgcCaptureServer {
         let frame_pool = Direct3D11CaptureFramePool::CreateFreeThreaded(
             &winrt_device,
             DirectXPixelFormat::B8G8R8A8UIntNormalized,
-            2,
+            WGC_FRAME_POOL_BUFFERS,
             size,
         )
         .ok()?;
 
-        let frame_signal = Arc::new((Mutex::new(0_u64), Condvar::new()));
-        let signal_for_handler = frame_signal.clone();
-        let frame_arrived_handler = TypedEventHandler::new(move |_, _| {
-            if let Ok(mut seq) = signal_for_handler.0.lock() {
-                *seq = seq.wrapping_add(1);
-                signal_for_handler.1.notify_all();
-            }
-            Ok(())
-        });
-        let frame_arrived_token: Option<i64> = frame_pool.FrameArrived(&frame_arrived_handler).ok();
+        let pending_frame = Arc::new((Mutex::new(None), Condvar::new()));
+        let callback_frame = pending_frame.clone();
+        let frame_arrived_handler =
+            TypedEventHandler::<Direct3D11CaptureFramePool, _>::new(move |pool, _| {
+                let Some(pool) = pool.as_ref() else {
+                    return Ok(());
+                };
+                // 锁外排空帧池只留最新帧，单次换入减少临界区内的 COM 操作。
+                let mut latest = None;
+                while let Ok(frame) = pool.TryGetNextFrame() {
+                    latest = Some(frame);
+                }
+                if let Some(frame) = latest {
+                    if let Ok(mut pending) = callback_frame.0.lock() {
+                        *pending = Some(frame);
+                    }
+                    callback_frame.1.notify_one();
+                }
+                Ok(())
+            });
+        let frame_arrived_token = frame_pool.FrameArrived(&frame_arrived_handler).ok()?;
 
         let session = frame_pool.CreateCaptureSession(&item).ok()?;
         let _ = session.SetIsBorderRequired(false);
@@ -752,22 +676,14 @@ impl WgcCaptureServer {
                 last_size: size,
                 target_hwnd: hwnd,
                 latest_gpu: None,
-                latest_gpu_w: 0,
-                latest_gpu_h: 0,
-                latest_gpu_format: 0,
                 published_seq: 0,
                 staging_surface: None,
                 frame_arrived_token,
                 alignment_cache: None,
-                alignment_cached_at: None,
             },
-            cpu_cache: CpuFrameCache {
-                mat: None,
-                roi: None,
-                seq: 0,
-            },
-            frame_signal,
-            frame_seen: 0,
+            cpu_cache: None,
+            pending_frame,
+            cold_start_pending: true,
             last_fetch: Instant::now(),
             stats: WgcStats::default(),
         })
@@ -778,70 +694,39 @@ impl WgcCaptureServer {
         self.pipeline.item.Size().is_ok()
     }
 
-    /// 排空帧池，只发布最新帧到常驻纹理，非阻塞。
+    /// 非阻塞地取走最新待处理帧。
     fn pump(&mut self) {
-        let mut latest: Option<Direct3D11CaptureFrame> = None;
-        loop {
-            match self.pipeline.frame_pool.TryGetNextFrame() {
-                Ok(frame) => latest = Some(frame),
-                Err(_) => break,
-            }
-        }
+        let latest = self
+            .pending_frame
+            .0
+            .lock()
+            .ok()
+            .and_then(|mut frame| frame.take());
         if let Some(frame) = latest {
-            let (pipeline, stats) = (&mut self.pipeline, &mut self.stats);
-            pipeline.publish_frame(frame, stats);
+            self.pipeline.publish_frame(frame, &mut self.stats);
         }
     }
 
-    /// 有界等待首帧，仅新建服务器后一次。
-    fn wait_first_frame(&mut self) {
-        if self.pipeline.published_seq > 0 {
-            return;
-        }
-        let signal = self.frame_signal.clone();
+    /// 有界等待首帧到达 pending 槽位，仅冷启动一次。
+    fn wait_pending_frame(&self) {
+        let (pending, arrived) = self.pending_frame.as_ref();
         let deadline = Instant::now() + WGC_FIRST_FRAME_WAIT;
-        while Instant::now() < deadline {
+        let Ok(mut frame) = pending.lock() else {
+            return;
+        };
+        while frame.is_none() {
             if should_stop_current_script() {
                 return;
-            }
-            let has_signal = match signal.0.lock() {
-                Ok(seq) => {
-                    if *seq > self.frame_seen {
-                        self.frame_seen = *seq;
-                        true
-                    } else {
-                        false
-                    }
-                }
-                Err(_) => false,
-            };
-            if has_signal {
-                self.pump();
-                if self.pipeline.published_seq > 0 {
-                    return;
-                }
-                continue;
             }
             let remain = deadline.saturating_duration_since(Instant::now());
             if remain.is_zero() {
                 break;
             }
-            let slice = remain.min(Duration::from_millis(20));
-            let seen = self.frame_seen;
-            if let Ok(guard) = signal.0.lock() {
-                let (new_guard, _) = signal
-                    .1
-                    .wait_timeout_while(guard, slice, |seq| *seq <= seen)
-                    .unwrap_or_else(|e| e.into_inner());
-                if *new_guard > seen {
-                    self.frame_seen = *new_guard;
-                    drop(new_guard);
-                    self.pump();
-                    if self.pipeline.published_seq > 0 {
-                        return;
-                    }
-                }
-            }
+            let Ok((next, _)) = arrived.wait_timeout(frame, remain.min(Duration::from_millis(20)))
+            else {
+                return;
+            };
+            frame = next;
         }
     }
 
@@ -850,17 +735,18 @@ impl WgcCaptureServer {
         self.last_fetch = Instant::now();
         self.stats.fetches += 1;
 
+        if self.pipeline.published_seq == 0 && self.cold_start_pending {
+            self.cold_start_pending = false;
+            self.wait_pending_frame();
+        }
         self.pump();
 
         if self.pipeline.published_seq == 0 {
             return None;
         }
 
-        if self.cpu_cache.seq == self.pipeline.published_seq && self.cpu_cache.roi == roi {
-            if let Some(mat) = self.cpu_cache.mat.as_ref() {
-                self.stats.cache_hits += 1;
-                return Some(mat.clone());
-            }
+        if let Some(hit) = self.cached(roi, Some(self.pipeline.published_seq)) {
+            return Some(hit);
         }
 
         let started = Instant::now();
@@ -868,21 +754,26 @@ impl WgcCaptureServer {
         if let Some(ref mat) = result {
             self.stats.readbacks += 1;
             self.stats.readback_us += started.elapsed().as_micros() as u64;
-            self.cpu_cache.mat = Some(mat.clone());
-            self.cpu_cache.roi = roi;
-            self.cpu_cache.seq = self.pipeline.published_seq;
+            self.cpu_cache = Some(CpuFrame {
+                mat: mat.clone(),
+                roi,
+                seq: self.pipeline.published_seq,
+            });
         }
         result
     }
 
-    /// 复用同 ROI 陈旧缓存。
-    fn cached_clone(&mut self, roi: Option<(i32, i32, i32, i32)>) -> Option<Box<Mat>> {
-        if self.cpu_cache.roi != roi {
+    /// 命中同 ROI 缓存；`seq` 为 Some 时要求帧新鲜，None 时允许陈旧兜底。
+    fn cached(&mut self, roi: Option<(i32, i32, i32, i32)>, seq: Option<u64>) -> Option<Box<Mat>> {
+        let frame = self.cpu_cache.as_ref()?;
+        if frame.roi != roi {
             return None;
         }
-        let mat = self.cpu_cache.mat.as_ref()?;
+        if seq.is_some_and(|s| frame.seq != s) {
+            return None;
+        }
         self.stats.cache_hits += 1;
-        Some(mat.clone())
+        Some(frame.mat.clone())
     }
 
     /// 单窗口运行计数 JSON 片段。
@@ -921,13 +812,7 @@ pub fn capture_window_wgc(hwnd: HWND) -> Option<Box<Mat>> {
 }
 
 /// WGC 截图并按 ROI 裁剪，ROI 相对客户区。
-pub fn capture_window_wgc_roi(
-    hwnd: HWND,
-    x: i32,
-    y: i32,
-    w: i32,
-    h: i32,
-) -> Option<Box<Mat>> {
+pub fn capture_window_wgc_roi(hwnd: HWND, x: i32, y: i32, w: i32, h: i32) -> Option<Box<Mat>> {
     capture_window_wgc_roi_internal(hwnd, Some((x, y, w, h)))
 }
 
@@ -946,7 +831,8 @@ fn capture_window_wgc_roi_internal(
         return None;
     }
 
-    WGC_SERVERS.with(|cell| {
+    // 借用作用域内只产出 WGC 结果；借用结束后单点决定 GDI 回退。
+    let outcome = WGC_SERVERS.with(|cell| {
         let mut servers = cell.borrow_mut();
         let key = hwnd.0 as isize;
 
@@ -959,32 +845,20 @@ fn capture_window_wgc_roi_internal(
         };
         if need_spawn {
             servers.remove(&key);
-            match WgcCaptureServer::start(hwnd) {
-                Some(mut server) => {
-                    server.wait_first_frame();
-                    servers.insert(key, server);
-                }
-                None => {
-                    drop(servers);
-                    return capture_window_with_roi_internal(hwnd, roi);
-                }
+            if let Some(server) = WgcCaptureServer::start(hwnd) {
+                servers.insert(key, server);
             }
         }
 
-        let Some(server) = servers.get_mut(&key) else {
-            return None;
-        };
-        if let Some(mat) = server.fetch(roi) {
-            return Some(mat);
+        let server = servers.get_mut(&key)?;
+        let result = server.fetch(roi).or_else(|| server.cached(roi, None));
+        if result.is_none() {
+            server.stats.gdi_fallbacks += 1;
         }
-        if let Some(mat) = server.cached_clone(roi) {
-            return Some(mat);
-        }
+        result
+    });
 
-        server.stats.gdi_fallbacks += 1;
-        drop(servers);
-        capture_window_with_roi_internal(hwnd, roi)
-    })
+    outcome.or_else(|| capture_window_with_roi_internal(hwnd, roi))
 }
 
 /// 运行计数 JSON，`hwnd` 为空时汇总全部服务器。
@@ -1008,34 +882,83 @@ pub fn wgc_capture_stats_json(hwnd: Option<isize>) -> String {
 mod wgc_server_tests {
     use super::*;
 
+    fn view(view_w: i32, view_h: i32, crop_x: i32, crop_y: i32) -> SourceView {
+        SourceView {
+            view_w,
+            view_h,
+            crop_x,
+            crop_y,
+        }
+    }
+
     #[test]
     fn roi_box_identity_at_full_scale() {
-        let result = compute_roi_box(1600, 900, 1600, 900, 1600, 900, 0, 0, 100, 50, 200, 100);
+        let result = compute_roi_box(
+            1600,
+            900,
+            1600,
+            900,
+            &view(1600, 900, 0, 0),
+            100,
+            50,
+            200,
+            100,
+        );
         assert_eq!(result, Some((100, 50, 300, 150)));
     }
 
     #[test]
     fn roi_box_scales_with_dpi() {
-        let result = compute_roi_box(2400, 1350, 1600, 900, 2400, 1350, 0, 0, 0, 30, 1600, 900);
+        let result = compute_roi_box(
+            2400,
+            1350,
+            1600,
+            900,
+            &view(2400, 1350, 0, 0),
+            0,
+            30,
+            1600,
+            900,
+        );
         assert_eq!(result, Some((0, 45, 2400, 1350)));
     }
 
     #[test]
     fn roi_box_applies_window_frame_offset() {
-        let result = compute_roi_box(1616, 939, 1600, 900, 1600, 900, 8, 30, 0, 0, 1600, 900);
+        let result = compute_roi_box(
+            1616,
+            939,
+            1600,
+            900,
+            &view(1600, 900, 8, 30),
+            0,
+            0,
+            1600,
+            900,
+        );
         assert_eq!(result, Some((8, 30, 1608, 930)));
     }
 
     #[test]
     fn roi_box_clamps_and_rejects_invalid() {
-        let result = compute_roi_box(800, 600, 800, 600, 800, 600, 0, 0, 700, 500, 200, 200);
+        let result = compute_roi_box(
+            800,
+            600,
+            800,
+            600,
+            &view(800, 600, 0, 0),
+            700,
+            500,
+            200,
+            200,
+        );
         assert_eq!(result, Some((700, 500, 800, 600)));
         assert_eq!(
-            compute_roi_box(800, 600, 800, 600, 800, 600, 0, 0, 10, 10, 0, 100),
+            compute_roi_box(800, 600, 800, 600, &view(800, 600, 0, 0), 10, 10, 0, 100),
             None
         );
         assert_eq!(
-            compute_roi_box(800, 600, 800, 600, 800, 600, 0, 0, 900, 0, 100, 100),
+            compute_roi_box(800, 600, 800, 600, &view(800, 600, 0, 0), 900, 0, 100, 100),
             None
         );
     }
@@ -1064,18 +987,18 @@ fn capture_window_with_roi_internal(
 ) -> Option<Box<Mat>> {
     unsafe {
         // 获取窗口矩形
-        let (window_rect, client_rect, offset_x, offset_y) = match get_window_and_client_rect(hwnd)
-        {
-            Ok(v) => v,
-            Err(e) => {
-                println!("获取窗口/客户区矩形失败: {:?}", e);
-                return None;
-            }
-        };
-        let full_width = (window_rect.right - window_rect.left) as i32;
-        let full_height = (window_rect.bottom - window_rect.top) as i32;
-        let width = (client_rect.right - client_rect.left) as i32;
-        let height = (client_rect.bottom - client_rect.top) as i32;
+        let (window_rect, client_rect, offset_x, offset_y) =
+            match get_window_and_client_rect(hwnd, false) {
+                Ok(v) => v,
+                Err(e) => {
+                    println!("获取窗口/客户区矩形失败: {:?}", e);
+                    return None;
+                }
+            };
+        let full_width = window_rect.right - window_rect.left;
+        let full_height = window_rect.bottom - window_rect.top;
+        let width = client_rect.right - client_rect.left;
+        let height = client_rect.bottom - client_rect.top;
 
         // 检查窗口尺寸
         if width <= 0 || height <= 0 {
@@ -1131,23 +1054,19 @@ fn capture_window_with_roi_internal(
         // 恢复旧位图
         SelectObject(*hdc_mem, old_bitmap);
         // 转换为OpenCV Mat
-        let full_mat = hbitmap_to_bgr_mat(*hbitmap).expect("转换位图失败");
+        let full_mat = hbitmap_to_bgra_mat(*hbitmap).ok()?;
         let (roi_x, roi_y, roi_w, roi_h) = normalize_roi_in_bounds(width, height, roi)?;
         let capture_roi = opencv::core::Rect::new(offset_x + roi_x, offset_y + roi_y, roi_w, roi_h);
-        let client_mat = full_mat.roi(capture_roi);
-        // 检查Mat是否创建成功
-        match client_mat {
-            Ok(boxed_ref) => {
-                let mut mat_bgra = Mat::new_rows_cols(roi_h, roi_w, CV_8UC4).expect("内存不足");
-
-                boxed_ref.copy_to(&mut mat_bgra).expect("内存不足");
-
-                Some(Box::new(mat_bgra))
-            }
+        // 先裁出 ROI 再做 BGRA→BGR，避免全图转换；cvtColor 输出为连续自有 Mat
+        let roi_mat = match full_mat.roi(capture_roi) {
+            Ok(roi_mat) => roi_mat,
             Err(e) => {
                 println!("转换位图失败: {:?}", e);
-                None
+                return None;
             }
-        }
+        };
+        let mut mat_bgr = Mat::default();
+        imgproc::cvt_color(&roi_mat, &mut mat_bgr, imgproc::COLOR_BGRA2BGR, 0).ok()?;
+        Some(Box::new(mat_bgr))
     }
 }
