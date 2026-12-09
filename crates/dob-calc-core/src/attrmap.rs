@@ -8,6 +8,14 @@ use std::sync::{Arc, Mutex};
 
 static INTERNER: Mutex<Option<HashSet<&'static str>>> = Mutex::new(None);
 
+/// 非插入查询：已驻留返回驻留指针，未驻留返回 `None`（不分配不驻留）。
+/// `KeySpace::get` 等只读路径用——distinct miss 不应累积进程级内存。
+pub fn interned(name: &str) -> Option<&'static str> {
+    let guard = INTERNER.lock().unwrap_or_else(|poison| poison.into_inner());
+    let set = guard.as_ref()?;
+    set.get(name).copied()
+}
+
 /// 驻留属性名（进程级，只增不减；属性名集合由数据决定，规模有限）。
 pub fn intern(name: &str) -> &'static str {
     let mut guard = INTERNER.lock().unwrap_or_else(|poison| poison.into_inner());
@@ -65,6 +73,14 @@ impl AttrMap {
     pub fn with_capacity(capacity: usize) -> Self {
         Self {
             entries: Arc::new(Vec::with_capacity(capacity)),
+        }
+    }
+
+    /// 已排序驻留键的直接构造：调用方保证 `(key, value)` 序列按键字节序且无重复
+    /// （引擎编译产物的输出边界就是这个序），跳过逐键二分。
+    pub fn from_sorted_static(entries: Vec<(&'static str, f64)>) -> Self {
+        Self {
+            entries: Arc::new(entries),
         }
     }
 

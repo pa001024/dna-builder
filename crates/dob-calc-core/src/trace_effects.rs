@@ -604,6 +604,41 @@ fn side_settings(
 
 /// 收集某构筑位应注入的溯源效果（buff + 手动 BUFF 字段覆盖）。
 /// 停用（目标函数「启用」）不参与收发判定（§158）。
+/// 溯源 memo 输入散列：三侧 char id / 层数 / 关闭根 / 手动 BUFF 名集（逐位混合）。
+fn hash_trace_inputs(sides: &[TraceSideState; 3]) -> u64 {
+    let mut h = 0xcbf29ce484222325u64;
+    let mut mix = |value: u64| {
+        h ^= value;
+        h = h.wrapping_mul(0x100000001b3);
+    };
+    for state in sides {
+        mix(state.char_id.unwrap_or(-1) as u64);
+        mix(state.active as u64);
+        for (root, level, coverage) in &state.stacks {
+            mix(*root as u64);
+            mix(level.to_bits());
+            mix(coverage.map(|v| v.to_bits()).unwrap_or(u64::MAX));
+        }
+        mix(u64::MAX - 1);
+        let mut off: Vec<i64> = state.off_roots.clone().unwrap_or_default();
+        off.sort_unstable();
+        for root in off {
+            mix(root as u64);
+        }
+        mix(u64::MAX - 2);
+        let mut names: Vec<&str> = state.buff_names.iter().map(String::as_str).collect();
+        names.sort_unstable();
+        for name in names {
+            for byte in name.as_bytes() {
+                mix(u64::from(*byte));
+            }
+            mix(u64::MAX - 3);
+        }
+        mix(u64::MAX - 4);
+    }
+    h
+}
+
 pub fn collect_trace_effects(
     tables: &BuildTables,
     settings: &CharSettings,
@@ -611,12 +646,23 @@ pub fn collect_trace_effects(
     main_char_id: Option<i64>,
 ) -> TraceCollect {
     crate::prof!("trace::collect_trace_effects");
-    let mut result = TraceCollect::default();
     let sides = [
         side_settings(settings, TranscendSide::Main, main_char_id),
         side_settings(settings, TranscendSide::Assist1, main_char_id),
         side_settings(settings, TranscendSide::Assist2, main_char_id),
     ];
+    // memo：输入面 = 三侧 char id / 层数 / 关闭根 / 手动 BUFF 名集（装备无关）。
+    // 自动配装逐候选只变升华装备，散列跨候选恒定命中。
+    let memo_key = (side as u8, hash_trace_inputs(&sides));
+    {
+        let guard = tables.trace_memo.lock().expect("trace memo lock");
+        if let Some(hit) = guard.get(&memo_key) {
+            crate::prof::incr("trace::memo_hit");
+            return hit.clone();
+        }
+    }
+    crate::prof::incr("trace::memo_miss");
+    let mut result = TraceCollect::default();
     let target_names = sides
         .iter()
         .find(|state| state.side == side)
@@ -736,6 +782,11 @@ pub fn collect_trace_effects(
             attrs,
         });
     }
+    tables
+        .trace_memo
+        .lock()
+        .expect("trace memo lock")
+        .insert(memo_key, result.clone());
     result
 }
 

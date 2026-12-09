@@ -65,6 +65,92 @@ mod imp {
 #[cfg(feature = "prof")]
 pub use imp::{report, reset};
 
+#[cfg(feature = "prof")]
+mod counters {
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+
+    thread_local! {
+        static COUNTS: RefCell<HashMap<&'static str, u64>> = RefCell::new(HashMap::new());
+    }
+
+    pub fn incr(name: &'static str) {
+        COUNTS.with(|counts| *counts.borrow_mut().entry(name).or_insert(0) += 1);
+    }
+
+    pub fn incr_n(name: &'static str, n: u64) {
+        COUNTS.with(|counts| *counts.borrow_mut().entry(name).or_insert(0) += n);
+    }
+
+    pub fn dump() -> String {
+        COUNTS.with(|counts| {
+            let mut rows: Vec<_> = counts.borrow().iter().map(|(k, v)| (*k, *v)).collect();
+            rows.sort();
+            rows.iter()
+                .map(|(k, v)| format!("{k:<40} {v}"))
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+    }
+
+    pub fn reset_counts() {
+        COUNTS.with(|counts| counts.borrow_mut().clear());
+    }
+
+    thread_local! {
+        static EVENTS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    }
+
+    pub fn event(message: impl FnOnce() -> String) {
+        EVENTS.with(|events| events.borrow_mut().push(message()));
+    }
+
+    pub fn events_dump() -> String {
+        EVENTS.with(|events| {
+            events.borrow().join(
+                "
+",
+            )
+        })
+    }
+
+    pub fn reset_events() {
+        EVENTS.with(|events| events.borrow_mut().clear());
+    }
+}
+
+#[cfg(feature = "prof")]
+pub use counters::{
+    dump as counters_dump, event, events_dump, incr, incr_n, reset_counts, reset_events,
+};
+
+#[cfg(not(feature = "prof"))]
+pub fn incr(_name: &'static str) {}
+
+#[cfg(not(feature = "prof"))]
+#[inline(always)]
+pub fn incr_n(_name: &'static str, _n: u64) {}
+
+#[cfg(not(feature = "prof"))]
+#[inline(always)]
+pub fn event(_message: impl FnOnce() -> String) {}
+
+#[cfg(not(feature = "prof"))]
+pub fn events_dump() -> String {
+    String::new()
+}
+
+#[cfg(not(feature = "prof"))]
+pub fn reset_events() {}
+
+#[cfg(not(feature = "prof"))]
+pub fn counters_dump() -> String {
+    String::new()
+}
+
+#[cfg(not(feature = "prof"))]
+pub fn reset_counts() {}
+
 #[cfg(not(feature = "prof"))]
 pub fn report() -> String {
     String::new()

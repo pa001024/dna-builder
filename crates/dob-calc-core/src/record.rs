@@ -293,6 +293,12 @@ impl Record {
     }
 
     /// 借用底层 map。
+    /// 共享身份指针（缓存键用）：同一 `Arc` 分配期内唯一；
+    /// 作键使用时缓存值必须持有 `Record` 克隆保活，杜绝回收后指针复用。
+    pub fn ptr_id(&self) -> usize {
+        std::sync::Arc::as_ptr(&self.inner) as usize
+    }
+
     pub fn as_map(&self) -> &Map<String, Value> {
         &self.inner.map
     }

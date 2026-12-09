@@ -1,6 +1,7 @@
 //! 原生自动配装基准：完整升华夹具 × 主控 8 槽，打印每次耗时与 prof 报告。
 //! 运行：`cargo run --release --example bench_autogear --features prof`
 
+mod common;
 use std::time::Instant;
 
 use dob_calc_core::autogear::{AutogearRequest, AutogearSide, GearSide, autogear};
@@ -10,17 +11,14 @@ use dob_calc_core::tables::BuildTables;
 use serde_json::{Value, json};
 
 fn fixture(name: &str) -> Value {
-    let mut path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    path.push("tests");
-    path.push("fixtures");
-    path.push(format!("{name}.json"));
-    let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("读取 {name} 失败: {error}"));
-    serde_json::from_str(&text).expect("fixture json")
+    common::load_case(name)
 }
 
 fn tables() -> BuildTables {
     let data = fixture("transcend_raw_data");
-    BuildPayload::from_json(&data.to_string()).expect("建表").tables
+    BuildPayload::from_json(&data.to_string())
+        .expect("建表")
+        .tables
 }
 
 fn prepared_case(cases: &Value, name: &str) -> (i64, CharSettings, Value) {
@@ -38,10 +36,22 @@ fn prepared_case(cases: &Value, name: &str) -> (i64, CharSettings, Value) {
         raw["team1Weapon"] = json!(10206);
     }
     if let Some(transcend) = raw.get_mut("transcend").and_then(Value::as_object_mut) {
-        let active = transcend.get("activeGearVariant").and_then(Value::as_str).map(str::to_string);
-        let variants = transcend.get("gearVariants").and_then(Value::as_array).cloned().unwrap_or_default();
+        let active = transcend
+            .get("activeGearVariant")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let variants = transcend
+            .get("gearVariants")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
         let picked = active
-            .and_then(|id| variants.iter().find(|variant| variant.get("id").and_then(Value::as_str) == Some(id.as_str())).cloned())
+            .and_then(|id| {
+                variants
+                    .iter()
+                    .find(|variant| variant.get("id").and_then(Value::as_str) == Some(id.as_str()))
+                    .cloned()
+            })
             .or_else(|| variants.first().cloned());
         if let Some(variant) = picked {
             for key in ["mainGear", "assist1Gear", "assist2Gear"] {
@@ -87,8 +97,15 @@ fn main() {
         let result = autogear(&tables, &request).expect("生成失败");
         let elapsed = started.elapsed();
         best = best.min(elapsed);
-        println!("主控 8 槽 #{}: {:?}（日志 {} 行）", index, elapsed, result.log.len());
+        println!(
+            "主控 8 槽 #{}: {:?}（日志 {} 行）",
+            index,
+            elapsed,
+            result.log.len()
+        );
     }
     println!("best: {best:?}");
     println!("{}", dob_calc_core::prof::report());
+    println!("--- counters ---");
+    println!("{}", dob_calc_core::prof::counters_dump());
 }

@@ -8,17 +8,15 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 
-use super::additional_damage::{
-    LEGACY_KEY as LEGACY_ADDITIONAL_DAMAGE_KEY, SELF_KEY as SELF_ADDITIONAL_DAMAGE_KEY,
-};
-use super::context::{BuildContext, WeaponRef, base_map, prefix_scope, run_dynamic_buff};
+use super::additional_damage::LEGACY_KEY as LEGACY_ADDITIONAL_DAMAGE_KEY;
+use super::context::{BuildContext, WeaponRef, base_map, run_dynamic_buff};
 use super::limits;
 use super::models::{
-    AttrMap, BuffFieldConditional, EffectCodeBuff, is_multiplicative_attr, round2, round3,
+    AttrMap, BuffFieldConditional, EffectCodeBuff, is_multiplicative_attr, round2,
 };
 
-/// 面板属性上限。
-fn apply_skill_attr_caps(attrs: &mut AttrMap) {
+/// 面板属性上限（与 TS `applyAttributeCaps` 同口径）。
+pub(crate) fn apply_skill_attr_caps(attrs: &mut AttrMap) {
     for (key, limit) in limits::CAPPED_SKILL_ATTRS {
         if let Some(value) = attrs.get_mut(key) {
             *value = value.min(limit);
@@ -47,6 +45,11 @@ pub struct WeaponAttributes {
 // 「金色系」MOD 系列（`属性MOD属性` 词条只作用于这些系列）。
 // 上游口径「前缀为[狮鹫][百首][契约者]的魔之楔」：换生灵 / 海妖（羽翼）系不加权，勿回填
 const ELEMENT_SERIES: &[&str] = &["狮鹫", "百首", "契约者"];
+
+/// `属性MOD属性` 加权是否覆盖该 MOD 系列（上游「狮鹫/百首/契约者」口径）。
+pub(crate) fn is_element_series(series: &str) -> bool {
+    ELEMENT_SERIES.contains(&series)
+}
 /// 拼接前缀属性键（如 `近战攻击`、`暗MOD属性`）；命中静态表时零分配，未命中则回退到拼接。
 /// 覆盖本文件实际用到的全部 `(前缀, 基名)` 组合：武器前缀（`近战`/`远程`/
 /// `同律近战`/`同律远程`）× 12 种武器基名，以及 6 种元素 × `MOD属性`；
@@ -165,11 +168,29 @@ impl<'a> BuildContext<'a> {
         if let Some((v, hit)) = self.memo.attrs[slot].as_ref()
             && *v == version
         {
+            crate::prof::incr("memo::attrs_hit");
             return hit.clone();
         }
+        crate::prof::incr("memo::attrs_miss");
+        match key {
+            0 => crate::prof::incr("memo::attrs_miss_k0"),
+            1 => crate::prof::incr("memo::attrs_miss_k1"),
+            2 => crate::prof::incr("memo::attrs_miss_k2"),
+            3 => crate::prof::incr("memo::attrs_miss_k3"),
+            16 => crate::prof::incr("memo::attrs_miss_k16"),
+            17 => crate::prof::incr("memo::attrs_miss_k17"),
+            18 => crate::prof::incr("memo::attrs_miss_k18"),
+            19 => crate::prof::incr("memo::attrs_miss_k19"),
+            _ => crate::prof::incr("memo::attrs_miss_kX"),
+        }
         let result = self.calculate_attributes_uncached(nocode, attr_applied);
-        if self.memo.version == version {
-            self.memo.attrs[slot] = Some((version, result.clone()));
+        // 嵌套收敛会把版本推进到终态：结果是出口版本的确定函数（收敛/动态 code 路径
+        // 内部不写 props 之外的共享状态），按出口版本入 memo，避免同版本重算整轮收敛。
+        // 16-pass 振荡出口（CapExit）：帧停在最后一次写入前，不是不动点——
+        // 与 base memo 同口径拒存（否则二次调用从 memo 拿到欠收敛帧）。
+        let exit_version = self.memo.version;
+        if !self.endgame_cap_exit {
+            self.memo.attrs[slot] = Some((exit_version, result.clone()));
         }
         result
     }
@@ -200,7 +221,84 @@ impl<'a> BuildContext<'a> {
         if let Some((v, hit)) = self.memo.base_attrs[slot].as_ref()
             && *v == version
         {
+            crate::prof::incr("memo::base_hit");
             return hit.clone();
+        }
+        // 重入快径：收敛进行中（验证 pass 的回填面板重入）直接返回当前帧，
+        // 与嵌套全量重收敛逐位一致（论证见 `attrs_in_progress` 字段注释）。
+        if let Some(in_progress) = self.attrs_in_progress.as_ref() {
+            crate::prof::incr("memo::base_reentry");
+            return in_progress.clone();
+        }
+        crate::prof::incr("memo::base_miss");
+        match key {
+            0 => crate::prof::incr("memo::base_miss_k0"),
+            1 => crate::prof::incr("memo::base_miss_k1"),
+            16 => crate::prof::incr("memo::base_miss_k16"),
+            17 => crate::prof::incr("memo::base_miss_k17"),
+            _ => crate::prof::incr("memo::base_miss_kX"),
+        }
+        // endgame 收敛（design.md 会话六）：三层迭代替代下方 v1 逐 pass 机器费。
+        // 默认开启（endgame 不适用/失控自动回落 v1）；DOBCC_NO_ENDGAME=1 逃生通道；
+        // DOBCC_ENDGAME_ORACLE=1 对照模式（endgame 与 v1 都跑，逐位比对落事件，
+        // 返回仍按 endgame_mode 选定引擎——oracle 单独即可生效，无需叠加逃生通道）。
+        // DOBCC_NO_EXPR_COMPILE=1 要求 BUFF 表达式全走解释器：endgame 只跑编译产物，
+        // 该开关下 endgame 整体停用（否则解释器口径检查被旁路）。
+        let endgame_mode = std::env::var_os("DOBCC_NO_ENDGAME").is_none()
+            && std::env::var_os("DOBCC_NO_EXPR_COMPILE").is_none();
+        let oracle_mode = std::env::var_os("DOBCC_ENDGAME_ORACLE").is_some()
+            && std::env::var_os("DOBCC_NO_EXPR_COMPILE").is_none();
+        let mut oracle_endgame: Option<AttrMap> = None;
+        if (endgame_mode || oracle_mode) && !attr_applied {
+            // oracle 双跑同起始态：endgame 的写回会改写 live props——
+            // 快照并在 v1 起跑前恢复，否则 v1 从 endgame 终态续跑（比对失真），
+            // 非 oracle 的回退路径同样依赖状态复原（converge 内部保证）。
+            // oracle 双跑同起始态：endgame 写回改写 live props（BUFF 表达式 +
+            // 条件 MOD 两层）——双层快照并在 v1 起跑前恢复，
+            // 否则 v1 从 endgame 终态续跑（锁存型条件单向不对称，比对失真）。
+            let oracle_snapshot = oracle_mode.then(|| {
+                (
+                    self.buffs
+                        .iter()
+                        .map(|buff| buff.props.clone())
+                        .collect::<Vec<_>>(),
+                    self.iter_mods()
+                        .map(|mod_| mod_.props.clone())
+                        .collect::<Vec<_>>(),
+                )
+            });
+            let result = self.converge_endgame();
+            if let Some((buff_props, mod_props)) = oracle_snapshot {
+                for (buff, props) in self.buffs.iter_mut().zip(buff_props) {
+                    buff.props = props;
+                }
+                for (mod_, props) in self.iter_mods_mut().zip(mod_props) {
+                    mod_.props = props;
+                }
+                self.memo.bump();
+                self.invalidate_derived();
+            }
+            if endgame_mode {
+                match result {
+                    Some(attrs) if !oracle_mode => {
+                        crate::prof::incr("endgame::hit");
+                        if !self.endgame_cap_exit {
+                            // 振荡出口与 v1 同分支拒存 memo（pure_exit=false）
+                            let exit_version = self.memo.version;
+                            self.memo.base_attrs[slot] = Some((exit_version, attrs.clone()));
+                        }
+                        return attrs;
+                    }
+                    outcome => {
+                        if outcome.is_none() {
+                            crate::prof::incr("endgame::fallback");
+                        }
+                        oracle_endgame = outcome;
+                    }
+                }
+            } else {
+                oracle_endgame = result;
+            }
         }
         // attr 表达式可自反馈（如 buff.data 中 `近战暴伤` 读 `技能威力`，另有动态 attr 写 `技能威力`）：
         // 单遍刷新读到的是欠收敛快照，TS 靠 UI 反复重算多代收敛。这里按「整份重算 + 再刷新」
@@ -208,6 +306,13 @@ impl<'a> BuildContext<'a> {
         // 先算的裸面板（第一代）与后算的选中面板（第二代）混代，求值结果随 baseName 分叉。
         const MAX_ATTR_PASSES: u32 = 16;
         let mut pass = 0u32;
+        // 验证模式：前一轮廉价迭代已无写入后切到回填口径终验。
+        // 验证 pass 无写入 = 到达不动点（廉价/验证口径的迭代算子在无写入时一致，
+        // 故该点同时是上游全量迭代的不动点）；验证 pass 有写入则退回廉价迭代继续收敛。
+        let mut verified = false;
+        // 出口 pass 是否在单一版本下纯计算（无写入）：纯则结果是终态版本的确定函数，
+        // 可按出口版本入 memo；MAX_PASSES 病态逃逸不是不动点，不存。
+        let mut pure_exit = false;
         let attrs = loop {
             pass += 1;
             let raw_attrs = self.base_attributes();
@@ -216,6 +321,7 @@ impl<'a> BuildContext<'a> {
             let mut attrs = raw_attrs;
             // 现有表达式语义不变：先按上限钳制，再跑条件 / attr 表达式
             apply_skill_attr_caps(&mut attrs);
+            self.attrs_in_progress = Some(attrs.clone());
             // 条件 MOD：命中则整体重算（`applyCondition` 内部已改写 MOD 属性并重建来源表）
             if self.apply_conditions(&attrs) {
                 continue;
@@ -225,19 +331,92 @@ impl<'a> BuildContext<'a> {
             // 此时本帧的 `attrs` 是刷新前快照，必须按版本变化重算，不能返回旧值。
             if !attr_applied {
                 let version_before_buff = self.memo.version;
-                let applied = self.apply_buff_attr(&attrs, &uncapped_attrs);
+                let applied = self.apply_buff_attr_impl(&attrs, &uncapped_attrs, verified);
                 if applied || self.memo.version != version_before_buff {
                     if pass >= MAX_ATTR_PASSES {
-                        // 病态振荡兜底：取最后一轮
+                        // 病态振荡兜底：取最后一轮——非不动点帧，
+                        // 与 endgame CapExit 同判据置位（各层 memo 拒存）。
+                        self.endgame_cap_exit = true;
                         break attrs;
                     }
+                    // 面板敏感构筑（存在改写面板的动态 code）在验证起步后
+                    // 保持回填算子：廉价/回填两口径输入不同，来回切换只振荡不收敛
+                    // （v1 真值引擎全程回填——此分支对齐其收敛语义）；
+                    // 无回填影响时廉价算子与回填同构，重置重验零成本语义不变。
+                    verified = verified && self.panel_touching_dynamic_code();
+                    continue;
+                }
+                // 收敛证书命中：输入与收敛态逐位一致（验证 pass 在 W=0 不变式下
+                // 无信息），直跳出口——等价于「廉价无写入 + 验证无写入」的双确认。
+                if self.conv_certified {
+                    crate::prof::incr("cert::exit");
+                    pure_exit = true;
+                    break attrs;
+                }
+                // 廉价迭代已无写入：切验证口径再跑一轮终验（回填面板）
+                if !verified {
+                    verified = true;
                     continue;
                 }
             }
+            pure_exit = true;
             break attrs;
         };
-        if self.memo.version == version {
-            self.memo.base_attrs[slot] = Some((version, attrs.clone()));
+        self.attrs_in_progress = None;
+        if pure_exit {
+            let exit_version = self.memo.version;
+            self.memo.base_attrs[slot] = Some((exit_version, attrs.clone()));
+        }
+        crate::prof::incr("converge::runs");
+        for _ in 0..pass {
+            crate::prof::incr("converge::passes");
+        }
+        // oracle 对照：endgame 终态与 v1 收敛终态逐位比对（键集 + 值 bits）。
+        // 逐位口径：浮点相等判定会吞 ±0.0 差异、误报同位 NaN——锁定目标要求 to_bits 对照。
+        if let Some(endgame_attrs) = oracle_endgame.as_ref() {
+            let mut mismatch: Vec<String> = Vec::new();
+            for (key, value) in &attrs {
+                let other = endgame_attrs.get(key).copied().map(f64::to_bits);
+                if other != Some(value.to_bits()) {
+                    mismatch.push(format!(
+                        "{key}: v1={value} endgame={:?}",
+                        endgame_attrs.get(key).copied().unwrap_or(f64::NAN)
+                    ));
+                }
+            }
+            for (key, value) in endgame_attrs {
+                if !attrs.contains_key(key) {
+                    mismatch.push(format!("{key}: v1缺失 endgame={value}"));
+                }
+            }
+            if mismatch.is_empty() {
+                crate::prof::incr("endgame::oracle_match");
+            } else {
+                crate::prof::incr("endgame::oracle_mismatch");
+                crate::prof::event(|| {
+                    format!(
+                        "endgame_oracle_mismatch {}",
+                        mismatch
+                            .iter()
+                            .take(8)
+                            .cloned()
+                            .collect::<Vec<_>>()
+                            .join(" | ")
+                    )
+                });
+            }
+        }
+        // oracle + endgame 双开：返回选定引擎（endgame）的结果——memo 位按 endgame 终态覆写，
+        // 避免调用方拿到与生产口径（endgame 早退）不一致的 v1 终态。
+        if endgame_mode
+            && oracle_mode
+            && let Some(endgame_attrs) = oracle_endgame
+        {
+            if !self.endgame_cap_exit {
+                let exit_version = self.memo.version;
+                self.memo.base_attrs[slot] = Some((exit_version, endgame_attrs.clone()));
+            }
+            return endgame_attrs;
         }
         attrs
     }
@@ -245,281 +424,9 @@ impl<'a> BuildContext<'a> {
     /// 属性汇总主体（不含条件 / attr / code）。
     fn base_attributes(&mut self) -> AttrMap {
         crate::prof!("attributes::base_attributes");
-        // 来源表随状态版本重建（MOD 属性可能被条件改写）
-        self.ensure_source_table();
-
-        let char = &self.char;
-        let mut attack_bonus = self.total_bonus("攻击", "角色", true);
-        let attack_add = self.total_bonus("固定攻击", "角色", true);
-        let health_add = self.total_bonus("固定生命", "角色", true);
-        let mut health_bonus = self.total_bonus("生命", "角色", true);
-        let mut shield_bonus = self.total_bonus("护盾", "角色", true);
-        let mut defense_bonus = self.total_bonus("防御", "角色", true);
-        let sanity_bonus = self.total_bonus("神智", "角色", true);
-        // 属性攻击（角色攻击乘区）：泛化 `属性攻击` + 本角色元素对应的具体口径 `<元素>属性攻击` 双兼容；
-        // mod.data/buff.data 已迁移到具体口径（如 雷属性攻击），泛化兜底兼容旧档/旧包与动态 code
-        let element_attack_key = format!("{}属性攻击", char.element);
-        let mut elem_damage_bonus = self.total_bonus("属性攻击", "角色", true)
-            + self.total_bonus(element_attack_key.as_str(), "角色", true);
-
-        // 基础值为 1 的属性
-        let mut power = 1.0 + self.total_bonus("技能威力", "角色", true);
-        let mut durability = 1.0 + self.total_bonus("技能耐久", "角色", true);
-        let mut efficiency = 1.0 + self.total_bonus("技能效益", "角色", true);
-        let mut range = 1.0 + self.total_bonus("技能范围", "角色", true);
-
-        // 基础值为 0 的属性
-        let mut boost = self.total_bonus("昂扬", "角色", true);
-        let mut desperate = self.total_bonus("背水", "角色", true);
-        let mut damage_increase = self.total_bonus("增伤", "角色", true);
-        // 六元素独立桶（上游 `characterBonusAttributes` 同序；伤害结算时按角色元素取对应项作为独立乘区）
-        let mut fire_damage_increase = self.total_bonus("火属性增伤", "角色", true);
-        let mut water_damage_increase = self.total_bonus("水属性增伤", "角色", true);
-        let mut thunder_damage_increase = self.total_bonus("雷属性增伤", "角色", true);
-        let mut wind_damage_increase = self.total_bonus("风属性增伤", "角色", true);
-        let mut light_damage_increase = self.total_bonus("光属性增伤", "角色", true);
-        let mut dark_damage_increase = self.total_bonus("暗属性增伤", "角色", true);
-        // 元素弱点：与敌人抗性同区加算，正值 = 受到该元素伤害提高；六元素 + 全属性均插入，
-        // 保持
-        let fire_weakness = self.total_bonus("火属性弱点", "角色", true);
-        let water_weakness = self.total_bonus("水属性弱点", "角色", true);
-        let thunder_weakness = self.total_bonus("雷属性弱点", "角色", true);
-        let wind_weakness = self.total_bonus("风属性弱点", "角色", true);
-        let light_weakness = self.total_bonus("光属性弱点", "角色", true);
-        let dark_weakness = self.total_bonus("暗属性弱点", "角色", true);
-        let all_weakness = self.total_bonus("全属性弱点", "角色", true);
-        // 物理子类专属伤害率：四类型各自独立成桶（区内累加、独立乘区，结算时按分量物理类型取用）
-        let mut cut_damage_increase = self.total_bonus("切割增伤", "角色", true);
-        let mut pierce_damage_increase = self.total_bonus("贯穿增伤", "角色", true);
-        let mut shock_damage_increase = self.total_bonus("震荡增伤", "角色", true);
-        let mut calamity_damage_increase = self.total_bonus("灾厄增伤", "角色", true);
-        // 追伤不属于角色属性：武器追伤只在武器面板（`weapon_panel`），技能追伤是角色侧独立乘区
-        let mut weapon_damage = self.total_bonus("武器伤害", "角色", true);
-        let mut skill_damage = self.total_bonus("技能伤害", "角色", true);
-        // 技能追伤（0 起始）：技能伤害的独立乘区，效果与武器的追加伤害类似
-        let mut skill_additional_damage = self.total_bonus("技能追伤", "角色", true);
-        // 技能速度（1 起始的倍率）：直接作为攻速/伤害公式的乘区使用，上限 2.8（280%）
-        let mut skill_speed = 1.0 + self.total_bonus("技能速度", "角色", true);
-        let mut penetration = self.total_bonus("属性穿透", "角色", true);
-        // 赛季增伤（0 起始）：赛季专属伤害率分区，自身累加后作为独立乘区
-        let mut season_damage_increase = self.total_bonus("赛季增伤", "角色", true);
-        let mut imbalance_damage = self.total_bonus("失衡易伤", "角色", true);
-        // 阵营增伤（角色侧：角色槽 MOD + 全局 BUFF；武器槽部分由武器面板叠加）
-        let discrimination_bonus = self.total_bonus("歧视", "角色", true);
-        let beast_bonus = self.total_bonus("秽兽增伤", "角色", true);
-        let legion_bonus = self.total_bonus("军团增伤", "角色", true);
-        let forsaken_bonus = self.total_bonus("神弃者增伤", "角色", true);
-        let herald_bonus = self.total_bonus("神使增伤", "角色", true);
-        let huaxu_bonus = self.total_bonus("华胥增伤", "角色", true);
-        let mut skill_add = self.total_bonus("技能倍率加数", "角色", true);
-        let mut summon_inherit = 1.0 + self.total_bonus("召唤物属性继承比例", "角色", true);
-        let mut summon_attack_speed = self.total_bonus("召唤物攻击速度", "角色", true);
-        let mut summon_range = self.total_bonus("召唤物范围", "角色", true);
-        let mut summon_damage = self.total_bonus("召唤物伤害", "角色", true);
-        let mut summon_independent = self.total_bonus("召唤物独立增伤", "角色", true);
-
-        // 乘法 / 独立递减类
-        // 无视防御是加算比例（多条来源直接相加后一起削防御），不走乘法聚合，
-        // 走 `getTotalBonus` 加算而非 `getTotalBonusMul`。
-        let ignore_defense = self.total_bonus("无视防御", "角色", true);
-        let skill_ignore_defense = self.total_bonus("技能无视防御", "角色", true);
-        let independent = self.total_bonus_mul("独立增伤", "角色", true);
-        // 技能独立增伤（0 起始）：只作用于技能伤害池的独立乘区（武器伤害池不吃）
-        let skill_independent = self.total_bonus_mul("技能独立增伤", "角色", true);
-        let damage_reduce = self.total_bonus_reduce("减伤", None);
-        let skill_multiplier_set = self.total_bonus("技能倍率赋值", "角色", true);
-        let skill_multiplier = self.total_bonus_mul("技能倍率乘数", "角色", true);
-
-        // 转 xx 系列
-        let convert_cut = self.total_bonus("转切割", "角色", true);
-        let convert_pierce = self.total_bonus("转贯穿", "角色", true);
-        let convert_impact = self.total_bonus("转震荡", "角色", true);
-        let convert_calamity = self.total_bonus("转灾厄", "角色", true);
-        let convert_fullness = self.total_bonus("转充盈", "角色", true);
-        let convert_restraint = self.total_bonus("转属克", "角色", true);
-        let convert_reverse = self.total_bonus("转属逆", "角色", true);
-        // 充盈威力 = 1 起始总倍率（上游 `HyperTriggerRate.DefaultValue = 1`），词条按增量叠加
-        let fullness_bonus = 1.0 + self.total_bonus("充盈威力", "角色", true);
-        let skill_trigger = self.total_bonus("技能触发", "角色", true);
-        let pet_cd_reduce = self.total_bonus("魔灵CD缩减", "角色", true);
-        // 神智回复（0 起始，每 3 秒额外回复量，`CharBuild.ts:1392`）
-        let mut sanity_regen_bonus = self.total_bonus("神智回复", "角色", true);
-
-        // `属性MOD属性`：按元素系列加权（上游「狮鹫百首契约者」机制）
-        let mod_attribute_bonus =
-            self.total_bonus(&prefixed(&char.element, "MOD属性"), "角色", true);
-        if mod_attribute_bonus > 0.0 {
-            let series_mods: Vec<usize> = self
-                .char_mods
-                .iter()
-                .enumerate()
-                .filter(|(_, mod_)| ELEMENT_SERIES.contains(&mod_.series.as_str()))
-                .map(|(index, _)| index)
-                .collect();
-            let weighted = |attribute: &str| -> f64 {
-                series_mods
-                    .iter()
-                    .filter_map(|index| self.char_mods.get(*index))
-                    .filter_map(|mod_| mod_.props.get(attribute).copied())
-                    .sum::<f64>()
-            };
-            attack_bonus += mod_attribute_bonus * weighted("攻击");
-            health_bonus += mod_attribute_bonus * weighted("生命");
-            shield_bonus += mod_attribute_bonus * weighted("护盾");
-            defense_bonus += mod_attribute_bonus * weighted("防御");
-            // 狮鹫/百首/契约者 MOD属性加权：具体口径 `<元素>属性攻击`（新数据）+ 泛化 `属性攻击`（旧包兜底）
-            elem_damage_bonus += mod_attribute_bonus
-                * (weighted("属性攻击") + weighted(element_attack_key.as_str()));
-            power += mod_attribute_bonus * weighted("技能威力");
-            durability += mod_attribute_bonus * weighted("技能耐久");
-            efficiency += mod_attribute_bonus * weighted("技能效益");
-            range += mod_attribute_bonus * weighted("技能范围");
-            boost += mod_attribute_bonus * weighted("昂扬");
-            desperate += mod_attribute_bonus * weighted("背水");
-            damage_increase += mod_attribute_bonus * weighted("增伤");
-            // MOD 属性加权只作用于同名键——元素限定键只吃各自键
-            fire_damage_increase += mod_attribute_bonus * weighted("火属性增伤");
-            water_damage_increase += mod_attribute_bonus * weighted("水属性增伤");
-            thunder_damage_increase += mod_attribute_bonus * weighted("雷属性增伤");
-            wind_damage_increase += mod_attribute_bonus * weighted("风属性增伤");
-            light_damage_increase += mod_attribute_bonus * weighted("光属性增伤");
-            dark_damage_increase += mod_attribute_bonus * weighted("暗属性增伤");
-            cut_damage_increase += mod_attribute_bonus * weighted("切割增伤");
-            pierce_damage_increase += mod_attribute_bonus * weighted("贯穿增伤");
-            shock_damage_increase += mod_attribute_bonus * weighted("震荡增伤");
-            calamity_damage_increase += mod_attribute_bonus * weighted("灾厄增伤");
-            weapon_damage += mod_attribute_bonus * weighted("武器伤害");
-            skill_damage += mod_attribute_bonus * weighted("技能伤害");
-            skill_additional_damage += mod_attribute_bonus * weighted("技能追伤");
-            skill_speed += mod_attribute_bonus * weighted("技能速度");
-            penetration += mod_attribute_bonus * weighted("属性穿透");
-            season_damage_increase += mod_attribute_bonus * weighted("赛季增伤");
-            imbalance_damage += mod_attribute_bonus * weighted("失衡易伤");
-            skill_add += mod_attribute_bonus * weighted("技能倍率加数");
-            summon_inherit += mod_attribute_bonus * weighted("召唤物属性继承比例");
-            summon_attack_speed += mod_attribute_bonus * weighted("召唤物攻击速度");
-            summon_range += mod_attribute_bonus * weighted("召唤物范围");
-            summon_damage += mod_attribute_bonus * weighted("召唤物伤害");
-            summon_independent += mod_attribute_bonus * weighted("召唤物独立增伤");
-            sanity_regen_bonus += mod_attribute_bonus * weighted("神智回复");
-        }
-
-        // 基础属性合成
-        let resonance = self.settings.resonance_gain;
-        let mut attack = char.base_attack * (1.0 + attack_bonus + resonance);
-        let mut health = char.base_hp * (1.0 + health_bonus + resonance);
-        let shield = char.base_shield * (1.0 + shield_bonus + resonance);
-        let defense = char.base_defense * (1.0 + defense_bonus + resonance);
-        let sanity = char.base_sanity * (1.0 + sanity_bonus);
-
-        attack = attack * (1.0 + elem_damage_bonus) + attack_add;
-
-        health = (health + health_add).round();
-        let shield = shield.round();
-        let defense = defense.round();
-        let sanity = sanity.round();
-        attack = round2(attack);
-
-        // 属性上限在 base_attributes_cached 中统一钳制（见 apply_skill_attr_caps）
-
-        let damage_reduce = damage_reduce.clamp(0.0, 1.0);
-        let ignore_defense = ignore_defense.clamp(0.0, 1.0);
-        let skill_ignore_defense = skill_ignore_defense.clamp(0.0, 1.0);
-        let skill_multiplier_set = if skill_multiplier_set > 0.0 {
-            skill_multiplier_set
-        } else {
-            0.0
-        };
-
-        let mut attrs = AttrMap::new();
-        attrs.insert("攻击", attack);
-        attrs.insert("生命", health);
-        attrs.insert("护盾", shield);
-        attrs.insert("防御", defense);
-        attrs.insert("神智", sanity);
-        attrs.insert("技能威力", power);
-        attrs.insert("技能耐久", durability);
-        attrs.insert("技能效益", efficiency);
-        attrs.insert("技能范围", range);
-        attrs.insert("昂扬", boost);
-        attrs.insert("背水", desperate);
-        attrs.insert("增伤", damage_increase);
-        attrs.insert("火属性增伤", fire_damage_increase);
-        attrs.insert("水属性增伤", water_damage_increase);
-        attrs.insert("雷属性增伤", thunder_damage_increase);
-        attrs.insert("风属性增伤", wind_damage_increase);
-        attrs.insert("光属性增伤", light_damage_increase);
-        attrs.insert("暗属性增伤", dark_damage_increase);
-        // 元素弱点七键
-        attrs.insert("火属性弱点", fire_weakness);
-        attrs.insert("水属性弱点", water_weakness);
-        attrs.insert("雷属性弱点", thunder_weakness);
-        attrs.insert("风属性弱点", wind_weakness);
-        attrs.insert("光属性弱点", light_weakness);
-        attrs.insert("暗属性弱点", dark_weakness);
-        attrs.insert("全属性弱点", all_weakness);
-        attrs.insert("切割增伤", cut_damage_increase);
-        attrs.insert("贯穿增伤", pierce_damage_increase);
-        attrs.insert("震荡增伤", shock_damage_increase);
-        attrs.insert("灾厄增伤", calamity_damage_increase);
-        attrs.insert("属性攻击", elem_damage_bonus);
-        attrs.insert("武器伤害", weapon_damage);
-        attrs.insert("技能伤害", skill_damage);
-        attrs.insert("技能追伤", skill_additional_damage);
-        attrs.insert("独立增伤", independent);
-        attrs.insert("技能独立增伤", skill_independent);
-        attrs.insert("属性穿透", penetration);
-        attrs.insert("赛季增伤", season_damage_increase);
-        attrs.insert("无视防御", ignore_defense);
-        attrs.insert("技能无视防御", skill_ignore_defense);
-        attrs.insert("技能速度", skill_speed);
-        attrs.insert("失衡易伤", imbalance_damage);
-        attrs.insert("歧视", discrimination_bonus);
-        attrs.insert("秽兽增伤", beast_bonus);
-        attrs.insert("军团增伤", legion_bonus);
-        attrs.insert("神弃者增伤", forsaken_bonus);
-        attrs.insert("神使增伤", herald_bonus);
-        attrs.insert("华胥增伤", huaxu_bonus);
-        attrs.insert("技能倍率加数", skill_add);
-        attrs.insert("技能倍率乘数", skill_multiplier);
-        attrs.insert("召唤物属性继承比例", summon_inherit);
-        attrs.insert("召唤物攻击速度", summon_attack_speed);
-        attrs.insert("召唤物范围", summon_range);
-        attrs.insert("召唤物伤害", summon_damage);
-        attrs.insert("召唤物独立增伤", summon_independent);
-        attrs.insert("减伤", damage_reduce);
-        attrs.insert("技能倍率赋值", skill_multiplier_set);
-        // 有效生命 = (生命 / (1 - 防御/(300+防御)) + 护盾) / (1 - 减伤)
-        let effective_hp =
-            (health / (1.0 - defense / (300.0 + defense)) + shield) / (1.0 - damage_reduce);
-        attrs.insert("有效生命", effective_hp);
-        attrs.insert("转切割", convert_cut);
-        attrs.insert("转贯穿", convert_pierce);
-        attrs.insert("转震荡", convert_impact);
-        attrs.insert("转灾厄", convert_calamity);
-        attrs.insert("转充盈", convert_fullness);
-        attrs.insert("转属克", convert_restraint);
-        attrs.insert("转属逆", convert_reverse);
-        attrs.insert("充盈威力", fullness_bonus);
-        attrs.insert("技能触发", skill_trigger);
-        // 魔灵CD：所选魔灵主动技原始冷却 × (1 - 缩减)；未选魔灵时为 0
-        let pet_cd_reduce_clamped = pet_cd_reduce.clamp(0.0, 1.0);
-        attrs.insert(
-            "魔灵CD",
-            (self.pet_base_cd() * (1.0 - pet_cd_reduce_clamped)).max(0.0),
-        );
-        attrs.insert("魔灵CD缩减", pet_cd_reduce_clamped);
-        // 神智回复总量（每 3 秒）：自然回复 + BUFF/MOD 持续性额外回复（`CharBuild.ts:1508`）
-        attrs.insert(
-            "神智回复",
-            sanity_regen_bonus + 2.0 + (sanity / 200.0).floor(),
-        );
-        // 技能等级加成：属性值 = 标准属性池汇总（BUFF / MOD / 装备 / 溯源），
-        // 不是最终等级；最终等级见 `char_skill_levels`，只用于技能装配，两者不重复相加
-        attrs.insert("E技能等级", self.total_bonus("E技能等级", "角色", true));
-        attrs.insert("Q技能等级", self.total_bonus("Q技能等级", "角色", true));
-        attrs.insert("P技能等级", self.total_bonus("P技能等级", "角色", true));
-        attrs
+        // v2 统一 recipe 单 pass（角色段）：query 驱动的逐键 total_bonus 合成已由
+        // 装配期编译的列摊派 + 算子序列承担，逐键逐位等价（oracle: tests/v2_oracle_converge.rs）。
+        self.v2_base_attrs()
     }
 
     /// 施加 `code` 动态 BUFF（只需角色属性时用）。
@@ -534,7 +441,7 @@ impl<'a> BuildContext<'a> {
     /// 只收已生效（特效等级 > 0，武器还需熔炼生效）的条目；
     /// `技能`/`tag` 限定的改由字段级条件合并应用（调用方按是否有条件分流）。
     /// 返回顺序与上游一致（四槽 + 中枢 MOD 在前，近战/远程武器在后）。
-    fn effect_code_buffs(&self) -> Vec<EffectCodeBuff> {
+    pub(crate) fn effect_code_buffs(&self) -> Vec<EffectCodeBuff> {
         let mut out = Vec::new();
         for holder in self
             .char_mods
@@ -551,7 +458,7 @@ impl<'a> BuildContext<'a> {
                 out.push(EffectCodeBuff {
                     skill: buff.skill.clone(),
                     pattern: buff.skill_pattern.clone(),
-                    tag: buff.tag.clone(),
+                    tag: (*buff.tag).clone(),
                     code: buff.code.clone().unwrap_or_default(),
                 });
             }
@@ -565,7 +472,7 @@ impl<'a> BuildContext<'a> {
                 out.push(EffectCodeBuff {
                     skill: buff.skill.clone(),
                     pattern: buff.skill_pattern.clone(),
-                    tag: buff.tag.clone(),
+                    tag: (*buff.tag).clone(),
                     code: buff.code.clone().unwrap_or_default(),
                 });
             }
@@ -679,7 +586,7 @@ impl<'a> BuildContext<'a> {
                 Some(EffectCodeBuff {
                     skill: buff.skill.clone(),
                     pattern: buff.skill_pattern.clone(),
-                    tag: buff.tag.clone(),
+                    tag: (*buff.tag).clone(),
                     code: buff.code.clone()?,
                 })
             })
@@ -725,7 +632,8 @@ impl<'a> BuildContext<'a> {
             let mut props = AttrMap::new();
             for (key, value) in &snapshot {
                 // 聚合 / 计数由分量派生，字段级增量只回放分量，避免派生值被重复计入
-                if key == LEGACY_ADDITIONAL_DAMAGE_KEY || key == crate::additional_damage::COUNT_KEY {
+                if key == LEGACY_ADDITIONAL_DAMAGE_KEY || key == crate::additional_damage::COUNT_KEY
+                {
                     continue;
                 }
                 let Some(before) = base_attrs.get(key) else {
@@ -782,7 +690,12 @@ impl<'a> BuildContext<'a> {
             .and_then(|weapon| weapon.inherit.as_deref())
             .map(|inherit| {
                 vec![
-                    (if inherit == "melee" { "meleeWeaponAttr" } else { "rangedWeaponAttr" }).to_string(),
+                    (if inherit == "melee" {
+                        "meleeWeaponAttr"
+                    } else {
+                        "rangedWeaponAttr"
+                    })
+                    .to_string(),
                     "skillWeaponAttr".to_string(),
                 ]
             });
@@ -819,9 +732,10 @@ impl<'a> BuildContext<'a> {
             match self.inherited_target(WeaponRef::Skill) {
                 WeaponRef::Melee => melee.clone(),
                 WeaponRef::Ranged => ranged.clone(),
-                _ => self
-                    .calculate_weapon_attributes_raw(Some(WeaponRef::Skill), true, true)
-                    .panel,
+                _ => {
+                    self.calculate_weapon_attributes_raw(Some(WeaponRef::Skill), true, true)
+                        .panel
+                }
             }
         } else {
             None
@@ -967,11 +881,17 @@ impl<'a> BuildContext<'a> {
         if let Some((v, hit)) = self.memo.weapon[slot].as_ref()
             && *v == version
         {
+            crate::prof::incr("memo::weapon_hit");
             return hit.clone();
         }
+        crate::prof::incr("memo::weapon_miss");
         let result = self.calculate_weapon_attributes_uncached(weapon, nocode, nochar);
-        if self.memo.version == version {
-            self.memo.weapon[slot] = Some((version, result.clone()));
+        // 同 calculate_attributes：嵌套收敛推进版本后，结果仍是出口版本的确定函数。
+        // 嵌套的 calculate_attributes 振荡出口（CapExit）同样拒存——
+        // char 帧欠收敛时整个武器结果按出口版本缓存会复用欠收敛态。
+        let exit_version = self.memo.version;
+        if !self.endgame_cap_exit {
+            self.memo.weapon[slot] = Some((exit_version, result.clone()));
         }
         result
     }
@@ -1000,10 +920,8 @@ impl<'a> BuildContext<'a> {
             // 面板计算全部走普通武器口径（基础值、MOD 槽位、近战/远程与 `普通*` 前缀加成），
             // `同律*` 前缀加成不进入继承型同律面板。
             let effective = self.inherited_target(target);
-            let ordinary_prefix = self.ordinary_panel_prefix(effective);
-            let prefix = self.weapon_prefix_ref(effective);
-            if !prefix.is_empty() {
-                result.panel = Some(self.weapon_panel(effective, prefix, ordinary_prefix));
+            if !self.weapon_prefix_ref(effective).is_empty() {
+                result.panel = Some(self.weapon_panel(effective));
             }
         }
 
@@ -1076,6 +994,29 @@ impl<'a> BuildContext<'a> {
         need_ranged: bool,
         need_skill: bool,
     ) -> HashMap<String, AttrMap> {
+        self.weapon_panels_impl(need_melee, need_ranged, need_skill, true)
+    }
+
+    /// `weapon_panels_for` 去回填变体：收敛迭代的中间 pass 用——
+    /// 选中槽 code 回填需全量重算（嵌套收敛），而中间 pass 的面板值在下一次
+    /// props 写入后即作废；不动点收敛后由 `verified` 验证 pass 补一次带回填的
+    /// 终态求值，无写入即同一不动点。
+    pub(crate) fn weapon_panels_no_backfill(
+        &mut self,
+        need_melee: bool,
+        need_ranged: bool,
+        need_skill: bool,
+    ) -> HashMap<String, AttrMap> {
+        self.weapon_panels_impl(need_melee, need_ranged, need_skill, false)
+    }
+
+    fn weapon_panels_impl(
+        &mut self,
+        need_melee: bool,
+        need_ranged: bool,
+        need_skill: bool,
+        backfill: bool,
+    ) -> HashMap<String, AttrMap> {
         crate::prof!("attributes::all_weapon_panels");
         let mut map = HashMap::new();
         let melee = if need_melee {
@@ -1128,9 +1069,12 @@ impl<'a> BuildContext<'a> {
         // 选中槽位 code 回填：命中选中武器实例的键用全量面板覆盖
         // 重入保护：全量重算内部的 code 沙盒装配会再次进入本函数，
         // 重入时跳过回填（返回裸槽位面板，与回填前行为一致）。
-        if !self.panels_correcting {
+        if backfill && !self.panels_correcting {
             self.panels_correcting = true;
-            let full = self.calculate_weapon_attributes(None);
+            let full = {
+                crate::prof!("panels::backfill");
+                self.calculate_weapon_attributes(None)
+            };
             self.panels_correcting = false;
             // 按**槽位来源**回填选中面板（与上游 `getCalculatedWeaponAttr` 覆盖口径一致）：
             // 继承型同律不持有独立面板，选中武器落在继承关联的任一槽位时，
@@ -1140,7 +1084,8 @@ impl<'a> BuildContext<'a> {
                 // 非继承时 `inherited_target` 返回 Skill 自身，关联对退化为仅匹配选中槽位
                 let ordinary = self.inherited_target(WeaponRef::Skill);
                 let has_inherit = ordinary != WeaponRef::Skill;
-                let linked_pair = |r: Option<WeaponRef>| r == Some(ordinary) || r == Some(WeaponRef::Skill);
+                let linked_pair =
+                    |r: Option<WeaponRef>| r == Some(ordinary) || r == Some(WeaponRef::Skill);
                 let linked = |key_ref: Option<WeaponRef>| {
                     if key_ref == Some(selected) {
                         return true;
@@ -1162,7 +1107,7 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 面板键对应的武器槽位来源（inherit 未消解；未知键返回 `None`）。
-    fn panel_key_weapon_ref(&self, key: &str) -> Option<WeaponRef> {
+    pub(crate) fn panel_key_weapon_ref(&self, key: &str) -> Option<WeaponRef> {
         match key {
             "近战" | "melee" => Some(WeaponRef::Melee),
             "远程" | "ranged" => Some(WeaponRef::Ranged),
@@ -1263,235 +1208,11 @@ impl<'a> BuildContext<'a> {
     /// 武器面板本体。
     /// `ordinary_prefix`（`普通近战`/`普通远程`）由**面板来源**决定：
     /// 普通面板与继承型同律面板（按继承方向）携带，非继承的同律面板传 `None`。
-    fn weapon_panel(
-        &self,
-        target: WeaponRef,
-        prefix: &str,
-        ordinary_prefix: Option<&'static str>,
-    ) -> AttrMap {
+    /// v2 统一 recipe 单 pass（面板段）：目标槽位的面板输出（未折叠，边界 finalize_panel 职责不变）。
+    /// 编译期已按 inherited_target 解析有效槽位，继承型同律到达不了这里（调用方前缀为空即跳过）。
+    fn weapon_panel(&mut self, target: WeaponRef) -> AttrMap {
         crate::prof!("attributes::weapon_panel");
-        let scope = prefix_scope(prefix);
-        let is_skill = prefix.starts_with("同律");
-        let lower_prefix = if is_skill {
-            prefix.chars().skip(2).collect::<String>()
-        } else {
-            String::new()
-        };
-        let ordinary_bonus = |base: &'static str| match ordinary_prefix {
-            Some(ordinary) => self.total_bonus(&prefixed(ordinary, base), prefix, true),
-            None => 0.0,
-        };
-        let ordinary_mul = |base: &'static str| match ordinary_prefix {
-            Some(ordinary) => self.total_bonus_mul(&prefixed(ordinary, base), prefix, true),
-            None => 0.0,
-        };
-
-        // 武器攻击加成按容器桶分两层（上游裁决矩阵：桶1 Default / 桶2 GlobalATK 异桶连乘，同桶加算）：
-        // 桶1（独立乘区）= 升华「基础攻击力」词缀 + 武器分型 MOD（`物理` / `<伤害类型>攻击`）；
-        // 桶2 = 精确 ATK（裸 `攻击` 与作用域合成键，如 MOD「攻势」），与桶1 连乘、不稀释。
-        let mut attack_bonus = self.total_bonus(&prefixed(prefix, "攻击"), prefix, true)
-            + self.total_bonus("攻击", prefix, true)
-            + ordinary_bonus("攻击");
-        // 桶1 词缀键（`基础攻击`）：裸键不读取——武器基础攻击平值词条同名，误入乘区会把基础值当成百分比加成
-        let mut base_attack_bonus = self.total_bonus(&prefixed(prefix, "基础攻击"), prefix, true)
-            + ordinary_bonus("基础攻击");
-        // 武器物理加成：泛化 `物理`（旧口径兜底）+ 按武器伤害类型匹配的具体口径 `<切割|贯穿|震荡>攻击`；
-        // mod.data 已迁移到具体口径（如 切割攻击），限定与伤害类型一致时命中
-        let damage_type: String = match target {
-            WeaponRef::Ranged => self.ranged_weapon.damage_type.clone(),
-            WeaponRef::Skill => self
-                .skill_weapon
-                .as_ref()
-                .map(|w| w.damage_type.clone())
-                .unwrap_or_default(),
-            _ => self.melee_weapon.damage_type.clone(),
-        };
-        // 分型 MOD 与升华词缀同桶1 加算稀释
-        base_attack_bonus += self.total_bonus("物理", prefix, true)
-            + if damage_type.is_empty() {
-                0.0
-            } else {
-                self.total_bonus(format!("{}攻击", damage_type).as_str(), prefix, true)
-            };
-        let mut crit_bonus = self.total_bonus(&prefixed(prefix, "暴击"), prefix, true)
-            + self.total_bonus("暴击", prefix, true)
-            + ordinary_bonus("暴击");
-        let mut crit_damage_bonus = self.total_bonus(&prefixed(prefix, "暴伤"), prefix, true)
-            + self.total_bonus("暴伤", prefix, true)
-            + ordinary_bonus("暴伤");
-        let mut trigger_bonus = self.total_bonus(&prefixed(prefix, "触发"), prefix, true)
-            + self.total_bonus("触发", prefix, true)
-            + ordinary_bonus("触发");
-        let mut speed_bonus = self.total_bonus(&prefixed(prefix, "攻速"), prefix, true)
-            + self.total_bonus("攻速", prefix, true)
-            + ordinary_bonus("攻速");
-        let mut multi_bonus = self.total_bonus(&prefixed(prefix, "多重"), prefix, true)
-            + self.total_bonus("多重", prefix, true)
-            + ordinary_bonus("多重");
-        let mut damage_increase = self.total_bonus(&prefixed(prefix, "增伤"), prefix, true)
-            + self.total_bonus("增伤", prefix, true)
-            + ordinary_bonus("增伤");
-        let mut reload_bonus = self.total_bonus(&prefixed(prefix, "装填"), prefix, true)
-            + self.total_bonus("装填", prefix, true)
-            + ordinary_bonus("装填");
-        let mut magazine_bonus = self.total_bonus(&prefixed(prefix, "弹匣"), prefix, true)
-            + self.total_bonus("弹匣", prefix, true)
-            + ordinary_bonus("弹匣");
-        let mut ammo_bonus = self.total_bonus(&prefixed(prefix, "弹药"), prefix, true)
-            + self.total_bonus("弹药", prefix, true)
-            + ordinary_bonus("弹药");
-        // 追伤六分量：面板分别汇总（含 MOD属性类加成），聚合仅由分量求和产生；
-        // `自属性追伤` 已在来源表按角色自身元素折叠进对应分量，不再单独成键
-        let mut chase_damages = crate::additional_damage::ELEMENT_KEYS
-            .map(|key| self.total_bonus(key, "角色", true));
-        let char_chase_index = crate::additional_damage::char_chase_key(&self.char.element)
-            .and_then(|char_key| crate::additional_damage::ELEMENT_KEYS.iter().position(|key| *key == char_key));
-        let mut weapon_multiplier = self.total_bonus(&prefixed(prefix, "武器倍率"), prefix, true)
-            + self.total_bonus("武器倍率", prefix, true)
-            + ordinary_bonus("武器倍率");
-        // 独立增伤各自成乘区：`<prefix>独立增伤`、`普通<prefix>独立增伤` 与裸 `独立增伤` 各一个因子，
-        // 不得把普通前缀加性并进前缀因子（(1+a+b) 会把两个独立乘区折叠成一个）。
-        let prefix_independent = self.total_bonus_mul(&prefixed(prefix, "独立增伤"), prefix, true);
-        let mut independent = (1.0 + prefix_independent)
-            * (1.0 + ordinary_mul("独立增伤"))
-            * (1.0 + self.total_bonus_mul("独立增伤", prefix, true))
-            - 1.0;
-
-        // `属性MOD属性` 对追伤分量的加权
-        let mod_attribute_bonus = self.total_bonus(
-            &prefixed(self.char.element.as_str(), "MOD属性"),
-            "角色",
-            true,
-        );
-        if mod_attribute_bonus > 0.0 {
-            let series_sum = |attribute: &str| -> f64 {
-                self.char_mods
-                    .iter()
-                    .filter(|mod_| ELEMENT_SERIES.contains(&mod_.series.as_str()))
-                    .filter_map(|mod_| mod_.props.get(attribute).copied())
-                    .sum()
-            };
-            for (index, key) in crate::additional_damage::ELEMENT_KEYS.iter().enumerate() {
-                // MOD 原始词条不走来源表：`自属性追伤` 词条按角色元素并入对应分量的加权
-                let self_weighted = if Some(index) == char_chase_index {
-                    series_sum(SELF_ADDITIONAL_DAMAGE_KEY)
-                } else {
-                    0.0
-                };
-                chase_damages[index] += mod_attribute_bonus * (series_sum(key) + self_weighted);
-            }
-        }
-        // 只读聚合：由分量求和产生，不参与任何加算
-        let additional_damage: f64 = chase_damages.iter().sum();
-
-        // 同律武器降级前缀（只对 BUFF / 武器效果生效，MOD 不穿透）
-        if is_skill && !lower_prefix.is_empty() {
-            attack_bonus +=
-                self.total_bonus(&prefixed(&lower_prefix, "攻击"), &lower_prefix, false);
-            base_attack_bonus +=
-                self.total_bonus(&prefixed(&lower_prefix, "基础攻击"), &lower_prefix, false);
-            crit_bonus += self.total_bonus(&prefixed(&lower_prefix, "暴击"), &lower_prefix, false);
-            crit_damage_bonus +=
-                self.total_bonus(&prefixed(&lower_prefix, "暴伤"), &lower_prefix, false);
-            trigger_bonus +=
-                self.total_bonus(&prefixed(&lower_prefix, "触发"), &lower_prefix, false);
-            speed_bonus += self.total_bonus(&prefixed(&lower_prefix, "攻速"), &lower_prefix, false);
-            damage_increase +=
-                self.total_bonus(&prefixed(&lower_prefix, "增伤"), &lower_prefix, false);
-            multi_bonus += self.total_bonus(&prefixed(&lower_prefix, "多重"), &lower_prefix, false);
-            reload_bonus +=
-                self.total_bonus(&prefixed(&lower_prefix, "装填"), &lower_prefix, false);
-            magazine_bonus +=
-                self.total_bonus(&prefixed(&lower_prefix, "弹匣"), &lower_prefix, false);
-            ammo_bonus += self.total_bonus(&prefixed(&lower_prefix, "弹药"), &lower_prefix, false);
-            weapon_multiplier +=
-                self.total_bonus(&prefixed(&lower_prefix, "武器倍率"), &lower_prefix, false);
-            independent = (1.0 + independent)
-                * (1.0
-                    + self.total_bonus_mul(
-                        &prefixed(&lower_prefix, "独立增伤"),
-                        &lower_prefix,
-                        false,
-                    ))
-                - 1.0;
-        }
-        let _ = scope;
-
-        // 攻速上限（面板 1 起始，加成部分上限 = 上限值 - 1）
-        speed_bonus = speed_bonus.min(limits::MAX_ATTACK_SPEED - 1.0);
-        let _ = is_skill;
-
-        // 精通倍率：命中统一 1.2（同律/继承型不例外；1.4 已证伪）
-        let category = self.weapon_category_ref(target);
-        let mastered = self.is_weapon_category_mastered(category);
-        let atk_ratio = if mastered { 1.2 } else { 1.0 };
-
-        let (
-            base_attack,
-            base_crit,
-            base_crit_damage,
-            base_trigger,
-            attack_speed_base,
-            reload_base,
-            magazine_base,
-            ammo_base,
-        ) = self.weapon_bases_of(target);
-
-        // 桶1 与桶2 异桶连乘，精通独立一层
-        let attack = base_attack * (1.0 + base_attack_bonus) * (1.0 + attack_bonus) * atk_ratio;
-        let crit_rate = base_crit * (1.0 + crit_bonus);
-        let crit_damage = base_crit_damage * (1.0 + crit_damage_bonus);
-        let trigger_rate = base_trigger * (1.0 + trigger_bonus);
-        let attack_speed = attack_speed_base * (1.0 + speed_bonus);
-        let reload = if 1.0 + reload_bonus == 0.0 {
-            0.0
-        } else {
-            reload_base / (1.0 + reload_bonus)
-        };
-        let magazine = magazine_base * (1.0 + magazine_bonus);
-        let ammo = ammo_base * (1.0 + ammo_bonus);
-        let multi_shot = (1.0 + multi_bonus).min(limits::MAX_MULTI_SHOT);
-
-        let mut panel = AttrMap::new();
-        panel.insert("攻击", round2(attack));
-        // 暴击率是等级期望输入：两位小数只用于展示，计算面板保留 Rate 段精度。
-        panel.insert("暴击", crit_rate);
-        panel.insert("暴伤", round2(crit_damage));
-        panel.insert("触发", round2(trigger_rate));
-        panel.insert("攻速", round2(attack_speed));
-        panel.insert("多重", round2(multi_shot));
-        panel.insert("增伤", damage_increase);
-        panel.insert("独立增伤", round3(independent));
-        for (index, key) in crate::additional_damage::ELEMENT_KEYS.iter().enumerate() {
-            panel.insert(*key, chase_damages[index]);
-        }
-        // 动态 code 的 `weaponAttr.自属性追伤` 读写靠这个 0 值种子承接（避免 undefined/NaN 分歧）；
-        // 面板输出前由 `fold_self` 折进角色元素分量并移除该键
-        panel.insert(SELF_ADDITIONAL_DAMAGE_KEY, 0.0);
-        panel.insert(LEGACY_ADDITIONAL_DAMAGE_KEY, additional_damage);
-        // 追伤种类（只读内部计数）：非零六元素分量种数，随聚合维护
-        panel.insert(crate::additional_damage::COUNT_KEY, crate::additional_damage::count_types(&panel));
-        panel.insert("装填", reload);
-        panel.insert("弹匣", magazine);
-        panel.insert("弹药", ammo);
-        panel.insert("武器倍率", weapon_multiplier);
-        panel.insert("充盈转化", 1.0 + self.total_bonus("充盈转化", prefix, true));
-        panel.insert(
-            "召唤物攻击速度转化",
-            self.total_bonus("召唤物攻击速度转化", prefix, true),
-        );
-        panel.insert(
-            "召唤物范围转化",
-            self.total_bonus("召唤物范围转化", prefix, true),
-        );
-        // 阵营增伤（武器面板：该武器槽 MOD，角色侧已计入 attrs；武器作用域下不吃共享池）
-        panel.insert("歧视", self.total_bonus("歧视", prefix, true));
-        panel.insert("秽兽增伤", self.total_bonus("秽兽增伤", prefix, true));
-        panel.insert("军团增伤", self.total_bonus("军团增伤", prefix, true));
-        panel.insert("神弃者增伤", self.total_bonus("神弃者增伤", prefix, true));
-        panel.insert("神使增伤", self.total_bonus("神使增伤", prefix, true));
-        panel.insert("华胥增伤", self.total_bonus("华胥增伤", prefix, true));
-        panel
+        self.v2_panel(target).unwrap_or_default()
     }
 
     /// 解析武器引用（`Selected` 按基底名定位）。
@@ -1740,7 +1461,12 @@ mod alias_tests {
     /// 对任一键的写入按增量合并后同步全组，组外键不受影响。
     #[test]
     fn sync_alias_group_merges_three_key_inherit_group() {
-        let panels: [Option<AttrMap>; 4] = [None, Some(panel(100.0)), Some(panel(50.0)), Some(panel(100.0))];
+        let panels: [Option<AttrMap>; 4] = [
+            None,
+            Some(panel(100.0)),
+            Some(panel(50.0)),
+            Some(panel(100.0)),
+        ];
         let mut fields = code_field_attrs(&panels, Some(3));
         let before: HashMap<String, AttrMap> = (*fields).clone();
         // code 写 skillWeaponAttr.攻击 += 20（继承型同律：写普通面板）
@@ -1767,7 +1493,12 @@ mod alias_tests {
     /// 多键同时写：不同键写不同属性时各自增量并存（与 JS 共享对象的逐属性合并一致）。
     #[test]
     fn sync_alias_group_merges_disjoint_writes() {
-        let panels: [Option<AttrMap>; 4] = [None, Some(panel(100.0)), Some(panel(50.0)), Some(panel(100.0))];
+        let panels: [Option<AttrMap>; 4] = [
+            None,
+            Some(panel(100.0)),
+            Some(panel(50.0)),
+            Some(panel(100.0)),
+        ];
         let mut fields = code_field_attrs(&panels, Some(1));
         let before: HashMap<String, AttrMap> = (*fields).clone();
         {

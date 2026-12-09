@@ -150,6 +150,15 @@ fn target_value_try_of(context: &mut BuildContext<'_>) -> Result<f64, String> {
     } else {
         context.settings.target_function.clone()
     };
+    // 探针逐位复用：装配输入与扫描基准逐位一致时伤害链结果逐位一致，
+    // 跳过整轮解释求值（自动构筑扫描里写入无关键的候选占大头）。
+    if let Some(value) = context.try_reuse_probe_value(&target_function) {
+        return Ok(value);
+    }
+    // 编译目标程序：编译/供值任一环节失败回退解释器（oracle 模式内嵌逐位对照）
+    if let Some(value) = context.try_compiled_target(&target_function) {
+        return Ok(value);
+    }
     let mut evaluator = super::ast_eval::Evaluator::new(context);
     evaluator.evaluate(&target_function)
 }
@@ -159,8 +168,13 @@ impl<'a> BuildContext<'a> {
     /// 实例只存一份进 `buffs` 尾部；含 `code` 的追加下标进 `dynamic_buffs`。
     /// 普通槽位成员判定见 `in_plain_slot`（无 `code` 或含普通属性）。
     pub fn push_buff_to_slots(&mut self, buff: LeveledBuff) {
+        crate::prof::incr("bump::push_buff");
         self.memo.bump();
         self.invalidate_derived();
+        // 结构世代推进：buff 集变化改变 plan 模板需求（装配数进结构指纹）——
+        // `v2_fingerprint_cached` 按世代键控，不推进会沿旧指纹复用模板，
+        // 追加的真实 BUFF 落在模板覆盖外静默丢贡献。
+        self.structure_version = self.structure_version.wrapping_add(1);
         let has_code = buff.code.is_some();
         // 新增 BUFF 的生效标记：`禁用` 命中任一已装备 MOD 时失效
         let active = !self.buff_disabled_by_mods(&buff);
@@ -190,6 +204,7 @@ impl<'a> BuildContext<'a> {
             self.push_buff_to_slots(buff.clone());
         }
         self.source_table = self.build_source_table();
+        crate::prof::incr("bump::apply_buffs");
         self.memo.bump_with_source();
         self.refresh_skill_fields();
     }
@@ -218,7 +233,11 @@ impl<'a> BuildContext<'a> {
                     crate::damage_truth::split_shield_damage(final_value, state.shield);
                 state.shield = 0.0;
                 let after = target_value_try_of(self)?;
-                let radio = if final_value > 0.0 { after / final_value } else { 0.0 };
+                let radio = if final_value > 0.0 {
+                    after / final_value
+                } else {
+                    0.0
+                };
                 let hp_damage = overflow * radio;
                 state.hp -= hp_damage;
                 Ok(shield_damage + hp_damage)

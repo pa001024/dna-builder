@@ -29,6 +29,7 @@ use super::context::BuildContext;
 use super::evaluate::BuildRequest;
 use super::income::{ModSlotKey, income_effect_key};
 use super::log_stream::LogSink;
+use super::models::LeveledMod;
 use super::tables::BuildTables;
 use super::timeline::{EnemyState, RawTimelineData};
 use std::collections::HashSet;
@@ -113,10 +114,17 @@ impl AutobuildOptions {
             .map(|map| {
                 map.iter()
                     .filter_map(|(name, indices)| {
-                        let key = ModSlotKey::from_json_value(&serde_json::Value::String(name.clone()))?;
+                        let key =
+                            ModSlotKey::from_json_value(&serde_json::Value::String(name.clone()))?;
                         let mut list: Vec<usize> = indices
                             .as_array()
-                            .map(|items| items.iter().filter_map(serde_json::Value::as_u64).map(|index| index as usize).collect())
+                            .map(|items| {
+                                items
+                                    .iter()
+                                    .filter_map(serde_json::Value::as_u64)
+                                    .map(|index| index as usize)
+                                    .collect()
+                            })
                             .unwrap_or_default();
                         list.sort_unstable();
                         list.dedup();
@@ -242,6 +250,7 @@ pub struct AutobuildResult {
 
 /// 在已有上下文上求顶层值（无时间轴走单次伤害状态机）。
 fn context_value(context: &mut BuildContext<'_>, timeline: Option<&RawTimelineData>) -> f64 {
+    crate::prof!("ab::context_value");
     match timeline {
         Some(timeline) => context.calculate_with_timeline(timeline),
         None => {
@@ -594,6 +603,8 @@ pub fn autobuild(tables: &BuildTables, request: &AutobuildRequest) -> AutobuildR
         settings.active_slots(3).iter().flatten().count(),
     ];
     let mut visited: HashSet<String> = HashSet::new();
+    let write_keys_cache = std::cell::RefCell::new(WriteKeysCache::new());
+    let compat_cache = std::cell::RefCell::new((0u64, std::collections::HashMap::new()));
     let mut iters = 0usize;
     for index in 1..=20usize {
         iters = index;
@@ -611,6 +622,8 @@ pub fn autobuild(tables: &BuildTables, request: &AutobuildRequest) -> AutobuildR
             &mut log,
             index,
             &init_counts,
+            &write_keys_cache,
+            &compat_cache,
         ) {
             break;
         }
@@ -637,7 +650,10 @@ pub fn autobuild(tables: &BuildTables, request: &AutobuildRequest) -> AutobuildR
 /// 追加、替换也落在原位，因此回填时取前 k 件放回原下标、其余件按当前顺序顺次填入剩余空位。
 /// 数组长度固定为槽位容量（8/4
 /// 空位以 null 占位——序列化/归一化全链路保洞，勾选下标跨轮次永远指向同一件。
-fn restore_preserved_positions(settings: &mut CharSettings, preserved_positions: &[(ModSlotKey, Vec<usize>)]) {
+fn restore_preserved_positions(
+    settings: &mut CharSettings,
+    preserved_positions: &[(ModSlotKey, Vec<usize>)],
+) {
     for (key, positions) in preserved_positions {
         if positions.is_empty() {
             continue;
@@ -677,6 +693,8 @@ fn next_round<'a>(
     log: &mut LogSink,
     iter: usize,
     init_counts: &[usize; 4],
+    write_keys_cache: &std::cell::RefCell<WriteKeysCache>,
+    compat_cache: &std::cell::RefCell<(u64, std::collections::HashMap<(u8, i64), bool>)>,
 ) -> bool {
     let mut changed = false;
     // 武器轮换（`5405-5438`；只在同类别内比，`5386-5388/5397-5399`）。
@@ -787,6 +805,8 @@ fn next_round<'a>(
         candidates: &request.mod_candidates,
         char_name: &char_name,
         char_element: &char_element,
+        write_keys_cache,
+        compat_cache,
     };
 
     // 条件预热（`prioritizeConditionMods:5321-5381`）：武器轮换后、追加前。
@@ -856,19 +876,80 @@ fn next_round<'a>(
             let slot_scored = context.with_mod_remove_probe(key, index, |probe| {
                 crate::prof!("autobuild::replace_remove");
                 let screened = equipable_candidates(&env, probe, key);
+                // 移除态才是本批探针的基准：捕获在移除探针内部（基准值 = 移除态求值）。
+                // 时间轴请求禁用：capture 录制的是单发目标值，时间轴评分是
+                // 逐事件 DPS 加权和——语义不同构，复用/短路全链不能启用。
+                if timeline.is_none() {
+                    probe.capture_probe_reuse();
+                }
                 let mut scored: Vec<(ModCandidate, f64)> = Vec::new();
                 for candidate in screened {
                     let buff_level = candidate_buff_level(tables, &probe.settings, &candidate);
-                    let Some(added) = probe.with_mod_probe(
-                        key,
-                        candidate.id,
-                        candidate.level,
+                    // 键级短路同口径（闭集基准 = 移除态捕获值）
+                    let write_keys = cached_write_keys(
+                        &mut env.write_keys_cache.borrow_mut(),
+                        tables,
+                        &candidate,
                         buff_level,
-                        |inner| {
-                            crate::prof!("autobuild::replace_score");
-                            context_value(inner, timeline)
-                        },
-                    ) else {
+                    );
+                    let polarity = tables
+                        .mods
+                        .get(&candidate.id)
+                        .map(|source| source.data.text("极性"))
+                        .filter(|p| !p.is_empty());
+                    let shortcut = if closure_disjoint(
+                        probe,
+                        candidate.id,
+                        polarity.as_deref(),
+                        key == ModSlotKey::Char,
+                        &write_keys,
+                    ) {
+                        crate::prof::incr("probe::short_circuit");
+                        let sc = probe.probe_reuse.as_ref().map(|reuse| reuse.value);
+                        if oracle_enabled() {
+                            let full = probe.with_mod_probe(
+                                key,
+                                candidate.id,
+                                candidate.level,
+                                buff_level,
+                                |inner| {
+                                    crate::prof!("autobuild::replace_score");
+                                    context_value(inner, timeline)
+                                },
+                            );
+                            let equipped = probe
+                                .iter_mods()
+                                .map(|m| format!("{}:{}", m.id, m.name))
+                                .collect::<Vec<_>>()
+                                .join("|");
+                            oracle_compare(
+                                sc,
+                                full,
+                                candidate.id,
+                                &write_keys,
+                                "replace",
+                                equipped,
+                            );
+                            full
+                        } else {
+                            sc
+                        }
+                    } else {
+                        None
+                    };
+                    let Some(added) = (match shortcut {
+                        Some(value) => Some(value),
+                        None => probe.with_mod_probe(
+                            key,
+                            candidate.id,
+                            candidate.level,
+                            buff_level,
+                            |inner| {
+                                crate::prof!("autobuild::replace_score");
+                                context_value(inner, timeline)
+                            },
+                        ),
+                    }) else {
                         continue;
                     };
                     scored.push((candidate, added));
@@ -964,6 +1045,10 @@ struct ScanEnv<'a> {
     candidates: &'a [ModCandidate],
     char_name: &'a str,
     char_element: &'a str,
+    write_keys_cache: &'a std::cell::RefCell<WriteKeysCache>,
+    /// 静态兼容性缓存：`(槽位, 候选id)` 的 `slot_compatible` 结果只随武器配置变化，
+    /// 缓存命中签名与当前武器配置不符时整表作废重建。
+    compat_cache: &'a std::cell::RefCell<(u64, std::collections::HashMap<(u8, i64), bool>)>,
 }
 
 /// 可装备候选（`getModCandidates` 的筛查部分：类型/极性/元素/限定/互斥/数量；不含收益）。
@@ -987,28 +1072,60 @@ fn equipable_candidates(
     let ranged_damage = weapon_damage_type(tables, settings.ranged_weapon);
     let occupancy = collect_occupancy(slots_of(settings, key), tables);
     let char_id = context.char.id;
-    let mut out = Vec::new();
-    for candidate in candidates.iter() {
-        let Some(record) = tables.mods.get(&candidate.id).map(|source| &source.data) else {
-            continue;
-        };
-        if !slot_compatible(
-            tables,
-            char_element,
-            char_id,
-            char_name,
+    // 武器配置签名：缓存只在武器不变时有效（同配置重复筛查全程共享）
+    let weapon_sig = {
+        let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+        for text in [
             &melee_category,
             &melee_damage,
             &ranged_category,
             &ranged_damage,
-            "",
-            "",
-            false,
-            candidate,
-            key,
-        ) {
+        ] {
+            for byte in text.as_bytes() {
+                hash ^= u64::from(*byte);
+                hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+            }
+            hash ^= 0xff;
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        hash
+    };
+    let mut cache = env.compat_cache.borrow_mut();
+    if cache.0 != weapon_sig {
+        cache.0 = weapon_sig;
+        cache.1.clear();
+    }
+    let mut out = Vec::new();
+    for candidate in candidates.iter() {
+        let cache_key = (key.index() as u8, candidate.id);
+        let compatible = match cache.1.get(&cache_key) {
+            Some(hit) => *hit,
+            None => {
+                let result = slot_compatible(
+                    tables,
+                    char_element,
+                    char_id,
+                    char_name,
+                    &melee_category,
+                    &melee_damage,
+                    &ranged_category,
+                    &ranged_damage,
+                    "",
+                    "",
+                    false,
+                    candidate,
+                    key,
+                );
+                cache.1.insert(cache_key, result);
+                result
+            }
+        };
+        if !compatible {
             continue;
         }
+        let Some(record) = tables.mods.get(&candidate.id).map(|source| &source.data) else {
+            continue;
+        };
         let series = record.str_or_empty("系列");
         let name = record.str_or_empty("名称");
         if !is_equipable(tables, series, name, candidate, &occupancy) {
@@ -1292,6 +1409,153 @@ fn prioritize_condition_mods(
 }
 
 /// 最高收益可用候选（`getModCandidates:5189-5197` + `findMaxMod:5217-5225`）。
+
+/// 写入键缓存：键集是 MOD 数据的静态函数（与等级无关），一次 autobuild 调用内按 id 缓存。
+type WriteKeysCache = std::collections::HashMap<i64, Option<std::rc::Rc<Vec<String>>>>;
+
+/// 缓存写入键提取：`None` 值表示该候选整体回退（写入面不可界定）。
+fn cached_write_keys(
+    cache: &mut WriteKeysCache,
+    tables: &BuildTables,
+    candidate: &ModCandidate,
+    buff_level: Option<f64>,
+) -> Option<std::rc::Rc<Vec<String>>> {
+    if let Some(cached) = cache.get(&candidate.id) {
+        return cached.clone();
+    }
+    let extracted = tables
+        .mods
+        .get(&candidate.id)
+        .map(|source| LeveledMod::from_source(source, Some(candidate.level), buff_level))
+        .and_then(|instance| probe_write_keys(&instance))
+        .map(std::rc::Rc::new);
+    cache.insert(candidate.id, extracted.clone());
+    extracted
+}
+
+/// 探针写入键集：候选实例的 props/buff_props/condition_props 键 +
+/// 携带 BUFF 的 props 键与 attr 表达式写入键。
+/// 返回 `None` 表示保守回退（携带 code / 条件 BUFF，写入面无法键级界定）。
+fn probe_write_keys(instance: &LeveledMod) -> Option<Vec<String>> {
+    if let Some(buff) = instance.buff.as_ref() {
+        // code 可读写任意键；条件 BUFF（技能/tag 限定）绕开 recipe 直灌字段层
+        if buff.code.as_deref().is_some_and(|code| !code.is_empty()) {
+            return None;
+        }
+        if buff.skill.is_some() || !buff.tag.is_empty() {
+            return None;
+        }
+    }
+    // 技能替换改写技能字段表（伤害链的装配期输入），键级不可界定
+    if instance.raw.obj("技能替换").keys_ref().next().is_some() {
+        return None;
+    }
+    let mut keys: Vec<String> = instance
+        .props
+        .keys()
+        .map(str::to_string)
+        .chain(instance.buff_props.keys().map(str::to_string))
+        .chain(
+            instance
+                .condition_props
+                .iter()
+                .map(|(key, _, _)| key.clone()),
+        )
+        .collect();
+    if let Some(buff) = instance.buff.as_ref() {
+        keys.extend(buff.props.keys().map(str::to_string));
+        keys.extend(buff.attr_expressions.iter().map(|(key, _)| key.clone()));
+    }
+    keys.sort();
+    keys.dedup();
+    Some(keys)
+}
+
+/// oracle 校验开关（`DOBCC_ORACLE=1`）：短路决定照做但仍完整求值，逐位比对统计。
+fn oracle_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("DOBCC_ORACLE").is_ok_and(|v| v == "1"))
+}
+
+/// oracle 比对：短路值与完整求值逐位一致记 match，否则 mismatch（记录候选身份供排查）。
+fn oracle_compare(
+    shortcut: Option<f64>,
+    full: Option<f64>,
+    candidate_id: i64,
+    write_keys: &Option<std::rc::Rc<Vec<String>>>,
+    phase: &str,
+    equipped: String,
+) {
+    let matched = match (shortcut, full) {
+        (Some(short), Some(full)) => short.to_bits() == full.to_bits(),
+        (None, None) => true,
+        _ => false,
+    };
+    if matched {
+        crate::prof::incr("oracle::match");
+    } else {
+        crate::prof::incr("oracle::mismatch");
+        let keys = write_keys
+            .as_ref()
+            .map(|keys| keys.join(","))
+            .unwrap_or_default();
+        crate::prof::event(|| {
+            format!(
+                "mismatch id={candidate_id} short={shortcut:?} full={full:?} keys={keys} phase={phase} equipped={equipped}"
+            )
+        });
+    }
+}
+
+/// 写入键与闭集不相交判定（闭集缺席/回退、写入键不可界定或
+/// 探针命中基底 BUFF 禁用 id 时为 false）。
+fn closure_disjoint(
+    context: &BuildContext<'_>,
+    candidate_id: i64,
+    candidate_polarity: Option<&str>,
+    candidate_counted: bool,
+    write_keys: &Option<std::rc::Rc<Vec<String>>>,
+) -> bool {
+    // A/B 对照开关：禁用键级短路（探针全部完整求值）
+    if std::env::var_os("DOBCC_NO_CLOSURE").is_some() {
+        return false;
+    }
+    let Some(closure) = context.probe_closure.as_ref() else {
+        crate::prof::incr("sc_block::closure_absent");
+        return false;
+    };
+    if closure.fallback {
+        crate::prof::incr("sc_block::fallback");
+        return false;
+    }
+    if closure.disabled_by_ids.contains(&candidate_id) {
+        crate::prof::incr("sc_block::disabled_id");
+        return false;
+    }
+    // 极性/同 id 计数门槛：计数条件只统计角色槽+中枢——候选落在这些槽位时
+    // 极性命中或同 id 已在装配即回退。
+    if candidate_counted {
+        if candidate_polarity.is_some_and(|p| closure.polarity_letters.contains(p)) {
+            crate::prof::incr("sc_block::polarity");
+            return false;
+        }
+        if closure.has_id_count_condition && context.char_mods.iter().any(|m| m.id == candidate_id)
+        {
+            crate::prof::incr("sc_block::id_count");
+            return false;
+        }
+    }
+    let Some(keys) = write_keys else {
+        crate::prof::incr("sc_block::keys_none");
+        return false;
+    };
+    if keys.iter().any(|key| closure.keys.contains(key)) {
+        crate::prof::incr("sc_block::intersect");
+        return false;
+    }
+    true
+}
+
 fn find_max_candidate(
     env: &ScanEnv<'_>,
     context: &mut BuildContext<'_>,
@@ -1304,14 +1568,72 @@ fn find_max_candidate(
     let mut scored: Vec<(ModCandidate, f64, usize)> = Vec::new();
     // 先筛查收集（`equipable_candidates` 借 context），再逐个原地探查。
     let screened = equipable_candidates(env, context, key);
+    // 逐位复用基准：本批候选探针共享同一装配前态，捕获一次
+    // （输入逐位一致的探针直接复用基准值，跳过伤害链整轮求值）。
+    // 时间轴请求禁用（理由同 replace 路径——单发值不代表时间轴评分）。
+    if env.timeline.is_none() {
+        context.capture_probe_reuse();
+    }
     for candidate in screened {
         let buff_level = candidate_buff_level(tables, &context.settings, &candidate);
         crate::prof!("autobuild::candidate_probe");
-        let Some(value) =
-            context.with_mod_probe(key, candidate.id, candidate.level, buff_level, |probe| {
-                context_value(probe, timeline)
-            })
-        else {
+        // 键级短路：写入键 ∩ 消费闭集 = ∅ ⇒ 探针值与基准逐位一致，整份求值跳过
+        let write_keys = cached_write_keys(
+            &mut env.write_keys_cache.borrow_mut(),
+            tables,
+            &candidate,
+            buff_level,
+        );
+        let polarity = tables
+            .mods
+            .get(&candidate.id)
+            .map(|source| source.data.text("极性"))
+            .filter(|p| !p.is_empty());
+        let value = if closure_disjoint(
+            context,
+            candidate.id,
+            polarity.as_deref(),
+            key == ModSlotKey::Char,
+            &write_keys,
+        ) {
+            crate::prof::incr("probe::short_circuit");
+            let shortcut = context.probe_reuse.as_ref().map(|reuse| reuse.value);
+            if oracle_enabled() {
+                let full = context.with_mod_probe(
+                    key,
+                    candidate.id,
+                    candidate.level,
+                    buff_level,
+                    |probe| context_value(probe, timeline),
+                );
+                let equipped = context
+                    .iter_mods()
+                    .map(|m| format!("{}:{}", m.id, m.name))
+                    .collect::<Vec<_>>()
+                    .join("|");
+                oracle_compare(
+                    shortcut,
+                    full,
+                    candidate.id,
+                    &write_keys,
+                    "append",
+                    equipped,
+                );
+                full
+            } else {
+                shortcut
+            }
+        } else {
+            None
+        };
+        let Some(value) = (match value {
+            Some(value) => Some(value),
+            None => {
+                context.with_mod_probe(key, candidate.id, candidate.level, buff_level, |probe| {
+                    context_value(probe, timeline)
+                })
+            }
+        }) else {
             continue;
         };
         let income = if base.abs() < f64::EPSILON {
@@ -1329,6 +1651,17 @@ fn find_max_candidate(
             .filter(|prop| bonus.num(prop).is_some_and(|value| value != 0.0))
             .count();
         scored.push((candidate.clone(), income, prop_count));
+    }
+    let captured = context.probe_reuse.as_ref().map(|reuse| reuse.value);
+    if oracle_enabled()
+        && let Some(captured_value) = captured
+    {
+        let base_now = context_value(context, timeline);
+        if base_now.to_bits() == captured_value.to_bits() {
+            crate::prof::incr("oracle::base_stable");
+        } else {
+            crate::prof::incr("oracle::base_drift");
+        }
     }
     if scored.is_empty() {
         return None;

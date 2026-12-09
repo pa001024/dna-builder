@@ -67,6 +67,33 @@ pub struct BuildTables {
     pub refine_base: f64,
     /// 等级档模板缓存（懒展开；Clone 时共享同源模板）。
     pub(crate) templates: crate::templates::Templates,
+    /// 跨构筑 v2 编译产物缓存：结构指纹 → plan。
+    /// 与 context 内 `V2Cache` 同一份「指纹相等 = 编译输入等价」的信任假设；
+    /// plan 共享不可变（`PlanState` 按 context 各建），容量上限清空重填。
+    /// 溯源收集 memo：`(侧, 三侧溯源配置散列)` → 收集结果。
+    /// 输入是 char id / 层数 / 关闭根 / 手动 BUFF 名集（装备无关），自动配装逐候选恒定。
+    pub(crate) trace_memo: std::sync::Arc<
+        std::sync::Mutex<std::collections::HashMap<(u8, u64), crate::trace_effects::TraceCollect>>,
+    >,
+    pub(crate) v2_plans: std::sync::Arc<
+        std::sync::Mutex<
+            std::collections::HashMap<u64, std::sync::Arc<crate::engine::plan::BuildPlan>>,
+        >,
+    >,
+    /// 跨上下文共享编译缓存（表级生命周期——autogear 逐候选重建 BuildContext 时
+    /// 编译环境逐位相同，命中免去全部重编译）。
+    /// 键 = `CompileKey`（环境指纹 + 面板绑定指纹 + 表达式文本）→ 编译结果
+    /// （含回退判定，回退同样可缓存）。信任模型与 v2_plans 相同：
+    /// 指纹编码对输入单射（存在标记 + 计数前缀），散列生日碰撞接受。
+    /// 上限清空重填（与 v2_plans 同口径）。
+    pub(crate) compile_cache: std::sync::Arc<
+        std::sync::Mutex<
+            std::collections::HashMap<
+                crate::context::CompileKey,
+                crate::context::CompileCacheEntry,
+            >,
+        >,
+    >,
 }
 
 /// 从数据包模块记录构建表。
