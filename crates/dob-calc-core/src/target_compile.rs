@@ -62,7 +62,7 @@ pub(crate) fn damage_member_index(member: Option<&str>) -> Option<usize> {
             2
         }
         "未暴击未触发" | "未暴击非触发" | "未暴击低触发" | "非暴击未触发" | "非暴击非触发"
-        | "非暴击低触发" | "低暴击未触发" | "低暴击非暴击" | "低暴击低触发" | "未触发未暴击"
+        | "非暴击低触发" | "低暴击未触发" | "低暴击非触发" | "低暴击低触发" | "未触发未暴击"
         | "未触发非暴击" | "未触发低暴击" | "非触发未暴击" | "非触发非暴击" | "非触发低暴击"
         | "低触发未暴击" | "低触发非暴击" | "低触发低暴击" => 0,
         _ => return None,
@@ -2357,4 +2357,32 @@ pub(crate) fn compile_target(
         },
         instances: lowerer.instances,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::damage_member_index;
+
+    /// 成员别名表与解释器 `member_value` 的「非/低→未」展开矩阵逐字同形：
+    /// 双位置组合是 3×3=9 种，「低暴击非触发」位曾因笔误写成「低暴击非暴击」——
+    /// 该别名命中编译零系数且不回退解释器，目标求值静默归零。
+    #[test]
+    fn damage_member_alias_matrix() {
+        // 单位置与双词
+        assert_eq!(damage_member_index(Some("未暴击")), Some(4));
+        assert_eq!(damage_member_index(Some("低触发")), Some(7));
+        assert_eq!(damage_member_index(Some("暴击触发")), Some(3));
+        // 触发×暴击 3×3 矩阵的代表格（笔误高发位）
+        assert_eq!(damage_member_index(Some("低暴击非触发")), Some(0));
+        assert_eq!(damage_member_index(Some("低暴击未触发")), Some(0));
+        assert_eq!(damage_member_index(Some("低暴击低触发")), Some(0));
+        assert_eq!(damage_member_index(Some("未触发低暴击")), Some(0));
+        assert_eq!(damage_member_index(Some("暴击低触发")), Some(1));
+        assert_eq!(damage_member_index(Some("低触发暴击")), Some(1));
+        assert_eq!(damage_member_index(Some("低暴击触发")), Some(2));
+        // 无此组合（笔误形态不得复活）
+        assert_eq!(damage_member_index(Some("低暴击非暴击")), None);
+        // 默认期望
+        assert_eq!(damage_member_index(None), Some(8));
+    }
 }
