@@ -6533,7 +6533,7 @@
         "gear_search_gem": "Rechercher une gemme",
         "gear_select": "Choisir un équipement",
         "gear_select_affix": "Choisir un affixe",
-        "gear_shift_hint": "Maintenez Shift pour voir les détails",
+        "gear_shift_hint": "Maintenez Shift pour les détails, pression courte pour basculer",
         "gear_slot_empty": "Emplacement vide",
         "gear_slot_full": "Jusqu'à 1 affixe de base + 4 affixes aléatoires par pièce",
         "gear_slot_label": "Emplacement",

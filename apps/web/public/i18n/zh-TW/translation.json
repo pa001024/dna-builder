@@ -6486,7 +6486,7 @@
         "gear_search_gem": "搜尋寶石",
         "gear_select": "選擇裝備",
         "gear_select_affix": "選擇詞綴",
-        "gear_shift_hint": "按住Shift鍵查看詳情",
+        "gear_shift_hint": "按住Shift檢視詳情，短按切換",
         "gear_slot_empty": "空槽",
         "gear_slot_full": "每件裝備最多 1 條基礎 + 4 條隨機詞綴",
         "gear_slot_label": "部位",

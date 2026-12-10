@@ -6488,7 +6488,7 @@
         "gear_search_gem": "보석 검색",
         "gear_select": "장비 선택",
         "gear_select_affix": "옵션 선택",
-        "gear_shift_hint": "Shift 키를 눌러 상세 보기",
+        "gear_shift_hint": "Shift를 길게 눌러 상세 보기, 짧게 눌러 전환",
         "gear_slot_empty": "빈 슬롯",
         "gear_slot_full": "부위당 기본 1개 + 무작위 4개까지",
         "gear_slot_label": "부위",

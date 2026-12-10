@@ -9,7 +9,7 @@ import { CharBuild, type DotFrequencySettings, defaultDotFrequencySettings, type
 import { useUIStore } from "@/store/ui"
 import { copyText, formatExpressionValue, pasteText } from "@/util"
 import { formatCustomVariablesClipboardText, parseCustomVariablesClipboardText } from "@/utils/custom-variable-clipboard"
-import { joinExprText } from "@/utils/expr-field"
+import { expressionReferencesIdentifier, joinExprText } from "@/utils/expr-field"
 import { getTranscendSideLabelKey } from "@/utils/transcend-build"
 
 /**
@@ -161,6 +161,7 @@ function selectSide(side: TranscendSlotGroup): void {
     dotDialogOpen.value = false
     committers[activeSide.value].expression.flush()
     committers[activeSide.value].variables.flush()
+    focusedVariableIndex.value = -1
     activeSide.value = side
 }
 
@@ -219,8 +220,53 @@ watch(activeBuild, build => {
 //#endregion
 
 //#region 自定义变量
+/** 目标函数与各变量行的放置 / 高亮目标 key（变量行带行下标） */
+const TARGET_KEY = "target-function"
+const VARIABLE_KEY_PREFIX = "custom-variable:"
+
 const customVariableExpend = ref(true)
 const variableInputRefs = ref<Record<number, ExprInputInstance>>({})
+
+/** 当前聚焦的自定义变量行下标（-1 表示未聚焦任何变量名） */
+const focusedVariableIndex = ref(-1)
+
+/**
+ * 聚焦变量对应的待匹配标识符：函数定义（如 fn(x)）以函数名 + 调用形式匹配，普通变量按裸标识符匹配。
+ * 变量名输入框未聚焦、或该行为空名时返回 null（此时不做任何高亮）。
+ */
+const focusedVariableSymbol = computed(() => {
+    const name = variableInputs.value[focusedVariableIndex.value]?.[0]?.trim()
+    if (!name) return null
+    const definition = activeBuild.value?.parseCustomFunctionDefinition(name)
+    if (definition) return { identifier: definition.name, callOnly: true }
+    if (name.includes("(")) return { identifier: name.split("(")[0].trim(), callOnly: true }
+    return { identifier: name, callOnly: false }
+})
+
+/** 引用了聚焦变量的表达式输入框 key 集合（本位自定义变量各行 + 目标函数，按本地草稿实时判定） */
+const referencedExprKeys = computed(() => {
+    const symbol = focusedVariableSymbol.value
+    const keys = new Set<string>()
+    if (!symbol) return keys
+    variableInputs.value.forEach((variable, index) => {
+        if (expressionReferencesIdentifier(variable[1], symbol.identifier, symbol.callOnly)) {
+            keys.add(`${VARIABLE_KEY_PREFIX}${index}`)
+        }
+    })
+    if (expressionReferencesIdentifier(expressionInput.value, symbol.identifier, symbol.callOnly)) {
+        keys.add(TARGET_KEY)
+    }
+    return keys
+})
+
+/**
+ * 被聚焦变量引用的表达式输入框高亮样式（与拖放 ring 同色，但二者不会同时出现：拖放时变量名输入框已失焦）。
+ * @param targetKey 表达式输入框 key
+ * @returns 需要追加的 class
+ */
+function referenceHighlightClass(targetKey: string): string {
+    return referencedExprKeys.value.has(targetKey) ? "ring-1 ring-primary/60 bg-primary/5" : ""
+}
 
 /**
  * 变量校验错误（空行不提示）。
@@ -314,9 +360,6 @@ function setVariableInputRef(index: number, instance: ExprInputInstance | null):
 //#endregion
 
 //#region 拖拽放置
-const TARGET_KEY = "transcend-target"
-const VARIABLE_KEY_PREFIX = "transcend-variable:"
-
 /**
  * 按放置目标 key 取输入控件（只渲染当前位的变量行）。
  * @param key 放置目标 key
@@ -521,6 +564,9 @@ onBeforeUnmount(() => {
                             type="text"
                             class="w-20 shrink-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             :placeholder="t('transcend-build.variable_name')"
+                            :data-variable-name-index="index"
+                            @focus="focusedVariableIndex = index"
+                            @blur="focusedVariableIndex = -1"
                         />
                         <span class="flex-none select-none text-[0.6875rem] text-base-content/35">=</span>
                         <FullTooltip side="top">
@@ -532,7 +578,7 @@ onBeforeUnmount(() => {
                             </template>
                             <div
                                 class="min-w-0 flex-1"
-                                :class="dropTargetClass(`${VARIABLE_KEY_PREFIX}${index}`)"
+                                :class="[dropTargetClass(`${VARIABLE_KEY_PREFIX}${index}`), referenceHighlightClass(`${VARIABLE_KEY_PREFIX}${index}`)]"
                                 :data-expr-drop="`${VARIABLE_KEY_PREFIX}${index}`"
                                 @click="handleDropClick(`${VARIABLE_KEY_PREFIX}${index}`)"
                             >
@@ -615,7 +661,7 @@ onBeforeUnmount(() => {
             </div>
             <div
                 class="flex items-center gap-1 rounded-none border-b border-base-content/20 px-0.5 pb-1 text-sm transition-colors duration-150 focus-within:border-primary"
-                :class="dropTargetClass(TARGET_KEY)"
+                :class="[dropTargetClass(TARGET_KEY), referenceHighlightClass(TARGET_KEY)]"
                 :data-expr-drop="TARGET_KEY"
                 data-target-expression
                 @click="handleDropClick(TARGET_KEY)"

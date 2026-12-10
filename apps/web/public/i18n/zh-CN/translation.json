@@ -6538,7 +6538,7 @@
         "gear_search_gem": "搜索宝石",
         "gear_select": "选择装备",
         "gear_select_affix": "选择词缀",
-        "gear_shift_hint": "按住Shift键查看详情",
+        "gear_shift_hint": "按住Shift查看详情，短按切换",
         "gear_slot_empty": "空槽",
         "gear_slot_full": "每件装备最多 1 条基础 + 4 条随机词缀",
         "gear_slot_label": "部位",

@@ -6515,7 +6515,7 @@
         "gear_search_gem": "Search gems",
         "gear_select": "Select gear",
         "gear_select_affix": "Select affix",
-        "gear_shift_hint": "Hold Shift to view details",
+        "gear_shift_hint": "Hold Shift for details, tap to toggle",
         "gear_slot_empty": "Empty slot",
         "gear_slot_full": "Up to 1 base + 4 random affixes per piece",
         "gear_slot_label": "Slot",

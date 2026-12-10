@@ -43,12 +43,14 @@ describe("useShiftHeld", () => {
 
     beforeEach(() => {
         vi.resetModules()
+        vi.useFakeTimers()
         fakeDocument = Object.assign(createHost(), { hidden: false })
         fakeWindow = Object.assign(createHost(), { document: fakeDocument })
         vi.stubGlobal("window", fakeWindow)
     })
 
     afterEach(() => {
+        vi.useRealTimers()
         vi.unstubAllGlobals()
     })
 
@@ -67,12 +69,71 @@ describe("useShiftHeld", () => {
         expect(useShiftHeld().value).toBe(true)
     })
 
-    it("初始未按住；keydown Shift 置 true，keyup Shift 复位", async () => {
+    it("长按：keydown Shift 置 true，keyup 后复位", async () => {
         const shiftHeld = await importShiftHeld()
 
         expect(shiftHeld.value).toBe(false)
         fakeWindow.dispatch("keydown", { key: "Shift", shiftKey: true })
         expect(shiftHeld.value).toBe(true)
+        vi.advanceTimersByTime(500)
+        fakeWindow.dispatch("keyup", { key: "Shift", shiftKey: false })
+        expect(shiftHeld.value).toBe(false)
+    })
+
+    it("短按（小于 300ms）开启常驻，松开不收回", async () => {
+        const shiftHeld = await importShiftHeld()
+
+        fakeWindow.dispatch("keydown", { key: "Shift", shiftKey: true })
+        vi.advanceTimersByTime(100)
+        fakeWindow.dispatch("keyup", { key: "Shift", shiftKey: false })
+        expect(shiftHeld.value).toBe(true)
+    })
+
+    it("临界值 300ms 视为长按，不触发短按切换", async () => {
+        const shiftHeld = await importShiftHeld()
+
+        fakeWindow.dispatch("keydown", { key: "Shift", shiftKey: true })
+        vi.advanceTimersByTime(300)
+        fakeWindow.dispatch("keyup", { key: "Shift", shiftKey: false })
+        expect(shiftHeld.value).toBe(false)
+    })
+
+    it("再次短按关闭常驻", async () => {
+        const shiftHeld = await importShiftHeld()
+
+        fakeWindow.dispatch("keydown", { key: "Shift", shiftKey: true })
+        fakeWindow.dispatch("keyup", { key: "Shift", shiftKey: false })
+        expect(shiftHeld.value).toBe(true)
+        vi.advanceTimersByTime(1000)
+        fakeWindow.dispatch("keydown", { key: "Shift", shiftKey: true })
+        fakeWindow.dispatch("keyup", { key: "Shift", shiftKey: false })
+        expect(shiftHeld.value).toBe(false)
+    })
+
+    it("常驻状态下长按：按住保持展开，松开连同常驻一起关闭", async () => {
+        const shiftHeld = await importShiftHeld()
+
+        // 短按开启常驻
+        fakeWindow.dispatch("keydown", { key: "Shift", shiftKey: true })
+        fakeWindow.dispatch("keyup", { key: "Shift", shiftKey: false })
+        expect(shiftHeld.value).toBe(true)
+        // 长按：期间保持展开，松开时连常驻一并关闭
+        vi.advanceTimersByTime(1000)
+        fakeWindow.dispatch("keydown", { key: "Shift", shiftKey: true })
+        expect(shiftHeld.value).toBe(true)
+        vi.advanceTimersByTime(800)
+        fakeWindow.dispatch("keyup", { key: "Shift", shiftKey: false })
+        expect(shiftHeld.value).toBe(false)
+    })
+
+    it("键盘自动重复的 keydown 不重置按下时刻", async () => {
+        const shiftHeld = await importShiftHeld()
+
+        fakeWindow.dispatch("keydown", { key: "Shift", shiftKey: true })
+        vi.advanceTimersByTime(200)
+        fakeWindow.dispatch("keydown", { key: "Shift", shiftKey: true, repeat: true })
+        vi.advanceTimersByTime(200)
+        // 总时长 400ms 已超过阈值：视为长按而非短按
         fakeWindow.dispatch("keyup", { key: "Shift", shiftKey: false })
         expect(shiftHeld.value).toBe(false)
     })
@@ -94,18 +155,25 @@ describe("useShiftHeld", () => {
         expect(shiftHeld.value).toBe(false)
     })
 
-    it("窗口失焦复位，避免卡在展开态", async () => {
+    it("窗口失焦复位按住态，但保留常驻开关", async () => {
         const shiftHeld = await importShiftHeld()
 
         fakeWindow.dispatch("keydown", { key: "Shift", shiftKey: true })
         fakeWindow.dispatch("blur", {})
         expect(shiftHeld.value).toBe(false)
+        // 常驻由短按建立：失焦不撤销
+        fakeWindow.dispatch("keydown", { key: "Shift", shiftKey: true })
+        fakeWindow.dispatch("keyup", { key: "Shift", shiftKey: false })
+        expect(shiftHeld.value).toBe(true)
+        fakeWindow.dispatch("blur", {})
+        expect(shiftHeld.value).toBe(true)
     })
 
     it("页面隐藏复位，重新可见不自动展开", async () => {
         const shiftHeld = await importShiftHeld()
 
         fakeWindow.dispatch("keydown", { key: "Shift", shiftKey: true })
+        vi.advanceTimersByTime(500)
         fakeDocument.hidden = true
         fakeDocument.dispatch("visibilitychange", {})
         expect(shiftHeld.value).toBe(false)

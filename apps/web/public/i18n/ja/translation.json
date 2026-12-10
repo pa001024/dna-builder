@@ -6487,7 +6487,7 @@
         "gear_search_gem": "宝石を検索",
         "gear_select": "装備を選択",
         "gear_select_affix": "追加効果を選択",
-        "gear_shift_hint": "Shiftキーを押して詳細を表示",
+        "gear_shift_hint": "Shift長押しで詳細表示、短押しで切替",
         "gear_slot_empty": "空きスロット",
         "gear_slot_full": "1 部位につき基礎 1 個 + ランダム 4 個まで",
         "gear_slot_label": "部位",
