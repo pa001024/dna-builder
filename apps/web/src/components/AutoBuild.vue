@@ -18,18 +18,18 @@ import {
 } from "@/data"
 import type { CalcAutobuildRequest } from "@/data/Calc.worker"
 import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
-import { createBuildFromSnapshot, createWorkerSnapshot } from "@/data/CharBuildSnapshot"
+import { createWorkerSnapshot } from "@/data/CharBuildSnapshot"
 import { normalizeCharSettings } from "@/data/charSettings"
 import { useInvStore } from "@/store/inv"
 import { useUIStore } from "@/store/ui"
 import { copyText, format100r, formatBigNumber } from "@/util"
 import { postCalcRequest, warmCalcWorker } from "@/utils/calc-worker"
 import { getSideSlotIds } from "@/utils/transcend-build"
+import { requestAutoGear } from "@/utils/transcend-gear/auto-gear-client"
 import {
     type AutoGearContext,
     type TranscendGearGroupsPatch,
-} from "@/utils/transcend-gear/auto-gear"
-import { requestAutoGear } from "@/utils/transcend-gear/auto-gear-client"
+} from "@/utils/transcend-gear/auto-gear-materialize"
 import { isGearIncomeDataReady } from "@/utils/transcend-gear/income"
 
 const { t } = useTranslation()
@@ -383,33 +383,26 @@ async function buildMods() {
         })
         if (id !== workerRequestId) return
         let settings = (data.settings ?? baseSettings) as CharSettings | undefined
-        // 生成装备 + 回溯：wasm 路径携带完整 settings（含 transcend），回退路径没有则跳过
-        if (gearGenerationActive.value && settings && data.engine === "wasm") {
+        // 生成装备 + 回溯：wasm 路径携带完整 settings（含 transcend），回溯后重跑一遍 MOD 搜索
+        if (gearGenerationActive.value && settings) {
             settings = await generateGearInto(id, settings)
             data = await postCalcRequest({ ...payload, settings: settings as CalcAutobuildRequest["settings"] }, message => {
                 if (id === workerRequestId) liveLog.value += `${message}\n`
             })
             if (id !== workerRequestId) return
             settings = (data.settings ?? settings) as CharSettings
-        } else if (gearGenerationActive.value && settings) {
-            // TS 回退引擎也生成装备（收益评估自带 wasm→TS 回退），但不再重跑 MOD 搜索
-            settings = await generateGearInto(id, settings)
         }
         if (id !== workerRequestId) return
-        const newBuild =
-            data.engine === "wasm" && settings
-                ? buildFromSettings(settings)
-                : createBuildFromSnapshot(data.newBuild!)
+        if (!settings) throw new Error(data.error || "自动构筑缺少配置")
+        const newBuild = buildFromSettings(settings)
         autoBuild.value = {
             newBuild,
             iter: data.iter || 0,
             incomes: data.incomes || {},
             engine: data.engine || "",
         }
-        if (data.engine === "wasm" && settings) {
-            await refillIncomes(id, newBuild, settings).catch(error => console.error("自动构筑收益回填失败", error))
-            if (id !== workerRequestId) return
-        }
+        await refillIncomes(id, newBuild, settings).catch(error => console.error("自动构筑收益回填失败", error))
+        if (id !== workerRequestId) return
         computing.value = false
         emit("change", autoBuild.value.newBuild)
         emit("gear", generatedGear.value)

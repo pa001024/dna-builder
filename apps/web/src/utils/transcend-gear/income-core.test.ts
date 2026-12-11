@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest"
 import { charMap, createDefaultCharSettings, normalizeCharSettings, type TranscendGearItemConfig } from "@/data"
 import { applyInventoryEffectLevels } from "@/data/CalcWasm"
 import { createAssistBuildFromSettings, createCharBuildFromSettings } from "@/data/CharBuildHelper"
-import { computeGearIncomes, evaluatePlanTs, prepareIncomePlan, resolveIncomeSides } from "./income-core"
-import { createIncomeTeamSettings, normalItem, roll, skillName } from "./income-test-harness"
+import { computeGearIncomes, prepareIncomePlan, resolveIncomeSides } from "./income-core"
+import { evaluatePlanTs } from "./income-oracle"
+import { createIncomeTeamSettings, installWasmFetchStub, normalItem, roll, skillName } from "./income-test-harness"
 
 /**
- * 收益内核：求值计划构造与 TS 求值路径的行为锚点。
- * vitest 环境 wasm 不可用（`fetch` 拿不到 `/wasm/dob_calc_core.wasm`），
- * `computeGearIncomes` 端到端自然走 TS 回退；wasm 引擎数值等价由 wasm parity 文件覆盖。
+ * 收益内核：求值计划构造的行为锚点与 wasm 端到端比对。
+ * `computeGearIncomes` 走真实 wasm（fetch 桩喂仓库字节）；TS oracle 只做参照基线。
  */
 
 const MAIN_ID = charMap.get("妮弗尔夫人")!.id
@@ -205,7 +205,7 @@ describe("evaluatePlanTs：逐配置逐侧求和", () => {
     })
 
     it("suppress 候选：技能等级被隔离后合计下降（穿透到求值）", () => {
-        // 180101 E技能等级专属词条有角色门控（菲娜）：菲娜主控才能挂上固定属性
+        // 1038 战技等级词条（无替换 / 无角色门控）：菲娜战技伤害随 E 等级索引，隔离后必须降伤
         const feinaId = charMap.get("菲娜")!.id
         const settings = createDefaultCharSettings()
         settings.baseName = skillName(feinaId)
@@ -216,10 +216,10 @@ describe("evaluatePlanTs：逐配置逐侧求和", () => {
         settings.transcend = { ...settings.transcend, enabled: true }
         const normalized = normalizeCharSettings(settings)
         const item: TranscendGearItemConfig = {
-            kind: "unique",
+            kind: "normal",
             slotType: 1,
-            affixes: [],
-            uniqueAffix: roll(180101, { source: "unique", rollLevel: 1 }),
+            rarityId: 5,
+            affixes: [roll(1038, { source: "random" })],
         }
         const gear = [{ slotId: 1, item }]
         const plan = prepareIncomePlan({
@@ -227,7 +227,7 @@ describe("evaluatePlanTs：逐配置逐侧求和", () => {
             settings: normalized,
             side: "main",
             baselineGear: gear,
-            candidates: [{ key: "suppressed", gear, suppress: { affixId: 180101, attrs: ["E技能等级"], ownerSide: "main", slotId: 1 } }],
+            candidates: [{ key: "suppressed", gear, suppress: { affixId: 1038, attrs: ["E技能等级"], ownerSide: "main", slotId: 1 } }],
         })
         const result = evaluatePlanTs(plan, feinaId)
 
@@ -237,8 +237,9 @@ describe("evaluatePlanTs：逐配置逐侧求和", () => {
     })
 })
 
-describe("computeGearIncomes：vitest 环境自然回退 TS（wasm 不可用）", () => {
-    it("端到端结果与 evaluatePlanTs 一致并带口径标记", async () => {
+describe("computeGearIncomes：真实 wasm 端到端", () => {
+    it("端到端结果与 TS oracle 一致并带口径标记", async () => {
+        installWasmFetchStub()
         const settings = createIncomeTeamSettings(MAIN_ID, ASSIST1_ID, null)
         const request = {
             charId: MAIN_ID,
@@ -251,9 +252,9 @@ describe("computeGearIncomes：vitest 环境自然回退 TS（wasm 不可用）"
         const reference = evaluatePlanTs(prepareIncomePlan(request), MAIN_ID)
 
         expect(result.target).toBe("team")
-        expect(result.baseline).toBeCloseTo(reference.baseline!, 10)
-        expect(result.incomes?.c1).toBeCloseTo(reference.incomes!.c1, 10)
-    })
+        expect(result.baseline).toBeCloseTo(reference.baseline!, 6)
+        expect(result.incomes?.c1).toBeCloseTo(reference.incomes!.c1, 6)
+    }, 120_000)
 })
 
 describe("applyInventoryEffectLevels：背包特效等级物化", () => {

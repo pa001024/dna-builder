@@ -1,6 +1,6 @@
 import { isAutoProvidedBuff } from "./buffFilter"
-import { type ResolvedCharEffects, resolveBuffSkillLevel, resolveSideEffectiveSkillLevels } from "./CharBuildHelper"
-import type { CharSettings, CharSkillLevels } from "./charSettings"
+import type { ResolvedCharEffects } from "./CharBuildHelper"
+import type { CharSettings } from "./charSettings"
 import { normalizeTeamCharId } from "./charSettings"
 import { buffMap, charMap } from "./d"
 import type { Buff, SkillReplacement } from "./data-types"
@@ -79,7 +79,6 @@ function sideCharId(value: string | number | undefined): number | undefined {
  * @param side 构筑位
  * @param charId 该侧角色 id（元素专属词条用）
  * @param teamSides 三侧团队上下文（缺省时不跨侧收集队友限定 BUFF）
- * @param mainCharId 主控角色 id（等级来源解析用；缺省按该侧 id）
  * @returns 可序列化的效果集
  */
 export function buildWasmTranscendEffectSet(
@@ -87,10 +86,9 @@ export function buildWasmTranscendEffectSet(
     side: TranscendSlotGroup,
     charId?: number,
     teamSides?: readonly TranscendTeamSideContext[],
-    mainCharId?: number,
     suppress?: TranscendGearSuppress
 ): WasmTranscendEffectSet {
-    return toWasmEffectSet(buildWasmSidePlan(settings, side, charId, mainCharId ?? charId, teamSides, undefined, suppress))
+    return toWasmEffectSet(buildWasmSidePlan(settings, side, charId, teamSides, suppress))
 }
 
 /** 单个构筑位的 wasm 请求计划：效果集 + 手动 BUFF 副本 + 规则覆盖后的合成 BUFF */
@@ -132,22 +130,19 @@ function ownerBuffsOf(settings: CharSettings, side: TranscendWasmSide): CharSett
  * 构造某构筑位的 wasm 请求计划（不改存档）：
  * 1. 本侧角色已由溯源区接管的旧 `*溯` 条目剔除；
  * 2. 被溯源规则覆盖的手动 BUFF 从副本移除，并把覆盖后的合成 BUFF 加入该侧载荷（TS 同值）；
- * 3. `等级来源` 的常规手动 BUFF 保留存档等级，由 Rust 按来源侧有效等级解析。
+ * 3. 常规手动 BUFF 保留存档等级与字段，Rust 装配口径与 TS 相同。
  * @param settings 完整角色配置
  * @param side 构筑位
  * @param charId 该侧角色 id
- * @param mainCharId 主控角色 id（覆盖条目等级跨侧解析用）
  * @param teamSides 三侧团队上下文
- * @param sharedLevels 跨计划共享的有效技能等级缓存（三侧计划共用，跨侧引用不重复解析）
+ * @param suppress 收益候选的组件抑制
  * @returns 请求计划
  */
 function buildWasmSidePlan(
     settings: CharSettings,
     side: TranscendWasmSide,
     charId: number | undefined,
-    mainCharId: number | undefined,
     teamSides?: readonly TranscendTeamSideContext[],
-    sharedLevels?: Map<TranscendWasmSide, CharSkillLevels>,
     suppress?: TranscendGearSuppress
 ): WasmSidePlan {
     // 装备来源 / 溯源 BUFF 由 Rust 从完整 settings 直接派生：wasm 载荷只保留升华效果与规则覆盖
@@ -176,22 +171,6 @@ function buildWasmSidePlan(
     for (const override of effects.buffOverrides) {
         overrideAttrs.set(override.target, { ...(overrideAttrs.get(override.target) ?? {}), ...override.attrs })
     }
-    const sideLevels = sharedLevels ?? new Map<TranscendWasmSide, CharSkillLevels>()
-    const levelsOf = (target: TranscendWasmSide): CharSkillLevels => {
-        let levels = sideLevels.get(target)
-        if (!levels) {
-            const targetCharId =
-                target === "main"
-                    ? mainCharId
-                    : target === "assist1"
-                      ? normalizeTeamCharId(settings.team1)
-                      : normalizeTeamCharId(settings.team2)
-            levels = resolveSideEffectiveSkillLevels(settings, target, targetCharId)
-            sideLevels.set(target, levels)
-        }
-        return levels
-    }
-    const ownerLevels = levelsOf(side)
     let changed = false
     for (const entry of ownerBuffs) {
         const [name, storedLevel, coverage] = entry
@@ -210,10 +189,9 @@ function buildWasmSidePlan(
         if (attrs) {
             // 覆盖：移除手动条目，改为向该侧载荷注入同名 + 覆盖后字段的合成 BUFF
             if (data) {
-                const level = resolveBuffSkillLevel(data, settings, side, charId ?? 0, ownerLevels, sideLevels) ?? storedLevel
                 const entryBuff: WasmTranscendBuff = {
                     data: { ...data, attr: { ...(data.attr ?? {}), ...attrs } },
-                    level,
+                    level: storedLevel,
                 }
                 if (coverage !== undefined && coverage !== 1) entryBuff.coverage = coverage
                 overrides.push(entryBuff)
@@ -221,11 +199,6 @@ function buildWasmSidePlan(
             changed = true
             continue
         }
-        if (!data?.等级来源) {
-            buffs.push(entry)
-            continue
-        }
-        // 请求副本保留存档等级：Rust 装配时按来源侧有效等级解析（不再由 TS 预改写）
         buffs.push(entry)
     }
     return { side, effects, buffs, overrides, changed }
@@ -240,10 +213,9 @@ function createWasmSidePlans(
 ): WasmSidePlan[] {
     const assist1Id = sideCharId(settings.team1)
     const assist2Id = sideCharId(settings.team2)
-    const sharedLevels = new Map<TranscendWasmSide, CharSkillLevels>()
-    const plans = [buildWasmSidePlan(settings, "main", charId, charId, teamSides, sharedLevels, suppress)]
-    if (assist1Id !== undefined) plans.push(buildWasmSidePlan(settings, "assist1", assist1Id, charId, teamSides, sharedLevels, suppress))
-    if (assist2Id !== undefined) plans.push(buildWasmSidePlan(settings, "assist2", assist2Id, charId, teamSides, sharedLevels, suppress))
+    const plans = [buildWasmSidePlan(settings, "main", charId, teamSides, suppress)]
+    if (assist1Id !== undefined) plans.push(buildWasmSidePlan(settings, "assist1", assist1Id, teamSides, suppress))
+    if (assist2Id !== undefined) plans.push(buildWasmSidePlan(settings, "assist2", assist2Id, teamSides, suppress))
     return plans
 }
 

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { vi } from "vitest"
 import {
     type CharSettings,
@@ -14,7 +15,7 @@ import { computeGearIncomes } from "./income-core"
 /**
  * 收益请求测试桩：同一个 Worker 类按静态开关分发两种模式——
  * `stub`：按配置的基准 / 差分 / 失败回传（协议层测试，不求值）；
- * `real`：进程内调用 `computeGearIncomes` 真实求值（vitest 环境 wasm 不可用 → TS 回退端到端）。
+ * `real`：进程内调用 `computeGearIncomes` 真实求值（真实 wasm 引擎，fetch 桩喂仓库字节）。
  * worker 实例是共享计算 worker 的模块级单例，跨测试切换必须走静态开关而不是换 Worker 类。
  */
 export class IncomeTestWorker {
@@ -68,12 +69,27 @@ export class IncomeTestWorker {
     terminate() {}
 }
 
-/** 安装 worker / window 桩并重置静态状态 */
+const WASM_PATH = new URL("../../../public/wasm/dob_calc_core.wasm", import.meta.url)
+
+/** 真实求值需要真实 wasm：fetch 桩直接喂仓库内的产物字节（会话模块级缓存，全文件共用） */
+export function installWasmFetchStub() {
+    const bytes = readFileSync(WASM_PATH)
+    const originalFetch = globalThis.fetch?.bind(globalThis)
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.includes("dob_calc_core.wasm")) return new Response(bytes.slice(), { status: 200 })
+        if (originalFetch) return originalFetch(input, init)
+        throw new Error(`unexpected fetch: ${url}`)
+    })
+}
+
+/** 安装 worker / window 桩并重置静态状态（real 模式同时喂 wasm 字节） */
 export function installIncomeTestHarness(mode: "stub" | "real" = "stub") {
     resetIncomeTestHarness()
     IncomeTestWorker.mode = mode
     vi.stubGlobal("Worker", IncomeTestWorker)
     vi.stubGlobal("window", { setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout })
+    if (mode === "real") installWasmFetchStub()
 }
 
 /** 重置静态状态（afterEach 与安装时都调用） */

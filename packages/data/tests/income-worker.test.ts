@@ -15,7 +15,12 @@ interface WasmIncomeCall {
     }[]
 }
 
-const state = vi.hoisted(() => ({ calls: [] as WasmIncomeCall[], throwWasm: false }))
+const state = vi.hoisted(() => ({
+    calls: [] as WasmIncomeCall[],
+    throwWasm: false,
+    /** 逐 key 的 mock 求值结果；未命中按缺省值，false 表示该 key 入 errors（装配失败） */
+    incomeValues: null as Record<string, number | false> | null,
+}))
 
 // wasm 不可用时的用例在别处覆盖；这里只验证 worker 把候选项翻译成哪类 wasm 条目
 vi.mock("../CalcWasm", async importOriginal => {
@@ -24,11 +29,19 @@ vi.mock("../CalcWasm", async importOriginal => {
         runWasmIncome: vi.fn(async (input: WasmIncomeCall) => {
             if (state.throwWasm) throw new actual.WasmUnavailableError()
             state.calls.push(input)
+            const values: Record<string, number> = {}
+            const errors: Record<string, string> = {}
+            for (const item of input.items) {
+                const value = state.incomeValues?.[item.key]
+                if (value === false) {
+                    errors[item.key] = "mock 装配失败"
+                    values[item.key] = 0
+                } else {
+                    values[item.key] = typeof value === "number" ? value : 0.5
+                }
+            }
             return {
-                value: {
-                    base: 100,
-                    values: Object.fromEntries(input.items.map(item => [item.key, 0.5])),
-                },
+                value: { base: 100, values, errors },
                 elapsedMs: 1,
             }
         }),
@@ -42,13 +55,11 @@ vi.mock("../CalcWasm", async importOriginal => {
     }
 })
 
-import { createAssistBuildFromSettings, createCharBuildFromSettings } from "../CharBuildHelper"
-import { createBuildFromSnapshot, createWorkerSnapshot } from "../CharBuildSnapshot"
+import { createCharBuildFromSettings } from "../CharBuildHelper"
+import { createWorkerSnapshot } from "../CharBuildSnapshot"
 import { type CharSettings, createDefaultCharSettings, normalizeCharSettings } from "../charSettings"
 import { charMap, modEffectMap } from "../d"
 import { buffData } from "../index"
-
-const FEINA_PASSIVE_TEAM_BUFF = "菲娜被动(团队)"
 
 import { liseFireBuildCharId, liseFireBuildSettings } from "./fixtures/liseFireBuild"
 
@@ -98,42 +109,16 @@ async function requestTargetValues(builds: unknown[]) {
     return selfStub.postMessage.mock.calls[0][0] as { values: Record<string, number>; engine: string }
 }
 
-const FEINA_ID = 1801
-const SUYI_ID = charMap.get("苏乙")!.id
-
-/** 菲娜主控配置：可指定计算技能与手动 BUFF */
-function feinaSettings(patch: Partial<CharSettings> = {}): CharSettings {
-    const char = charMap.get(FEINA_ID)!
-    return normalizeCharSettings({
-        ...createDefaultCharSettings(),
-        meleeWeapon: 10206,
-        rangedWeapon: 20102,
-        auraMod: 0,
-        baseName: char.技能[0].名称,
-        ...patch,
-    })
-}
-
-/** 苏乙主控配置：计算技能 = 逐日（E），可指定关闭根源 */
-function suyiSettings(patch: Partial<CharSettings> = {}): CharSettings {
-    return normalizeCharSettings({
-        ...createDefaultCharSettings(),
-        meleeWeapon: 10206,
-        rangedWeapon: 20102,
-        auraMod: 0,
-        baseName: "逐日",
-        ...patch,
-    })
-}
+const LISE_ID = charMap.get("黎瑟")!.id
 
 /**
  * 发一次溯源收益请求并等 worker 回传结果。
  * @param settings 主控配置
  * @param items 根源卡片条目
- * @param charId 主控角色 id（缺省菲娜）
+ * @param charId 主控角色 id（缺省黎瑟）
  * @returns worker 回传的结果消息
  */
-async function requestTraceIncome(settings: CharSettings, items: unknown[], charId = FEINA_ID) {
+async function requestTraceIncome(settings: CharSettings, items: unknown[], charId = LISE_ID) {
     selfStub.postMessage.mockClear()
     state.calls.length = 0
     selfStub.onmessage?.({
@@ -162,135 +147,175 @@ async function sendRawTraceIncome(payload: Record<string, unknown>) {
 }
 
 describe("Calc.worker 溯源收益请求", () => {
-    it("3、5 根源的技能等级增量计入收益（基础 10 级非零）；激活卡与关闭卡均为正", async () => {
-        // 计算技能 = E：3 根源 E+2 直接影响伤害
-        const eSettings = feinaSettings({ traceOffRoots: [] })
-        const response = await requestTraceIncome(eSettings, [
-            { key: "main:3", side: "main", root: 3, active: true },
-            { key: "main:4", side: "main", root: 4, active: true },
-        ])
-        expect(response.engine).toBe("ts")
-        // 基础 10 级：3 根源 E+2 还有向上空间，关闭它的收益为正（与 BUFF 移除收益同向）
-        expect(response.incomes["main:3"]).toBeGreaterThan(1e-6)
-        expect(response.incomes["main:4"]).toBeGreaterThan(1e-6)
+    /** 主控黎瑟 + 启用协战二丽蓓卡：丽蓓卡带武器，可装配 */
+    function teamSettings(patch: Partial<CharSettings> = {}) {
+        const libeka = charMap.get("丽蓓卡")!
+        const settings = {
+            ...createDefaultCharSettings(),
+            meleeWeapon: 10302,
+            rangedWeapon: 20601,
+            auraMod: 0,
+            baseName: charMap.get("黎瑟")!.技能[1].名称,
+            team2: libeka.id,
+            team2Weapon: 10302,
+        } as CharSettings
+        const normalized = normalizeCharSettings(settings)
+        normalized.assist2 = { ...normalized.assist2, enabled: true }
+        return { ...normalized, ...patch } as CharSettings
+    }
 
-        // 关闭状态的 3 根源卡：打开它应产生真实收益（与上面的损失同量级）
-        const offResponse = await requestTraceIncome(feinaSettings({ traceOffRoots: [3] }), [
-            { key: "main:3", side: "main", root: 3, active: false },
-        ])
-        expect(offResponse.incomes["main:3"]).toBeGreaterThan(1e-6)
-
-        // 计算技能 = Q：5 根源 Q+2 联动 Q 数组，关闭它同样非零
-        const qSettings = feinaSettings({
-            baseName: charMap.get(FEINA_ID)!.技能[1].名称,
-            buffs: [["菲娜Q", 10]],
-            traceOffRoots: [],
+    it("参与侧展开：仅主控参与时基线只展开 main；卡片翻转按全部参与侧展开求值", async () => {
+        // 黎瑟主控、未启用协战：参与侧只有 main
+        const solo = normalizeCharSettings({
+            ...createDefaultCharSettings(),
+            meleeWeapon: 10302,
+            rangedWeapon: 20601,
+            auraMod: 0,
+            baseName: charMap.get("黎瑟")!.技能[1].名称,
         })
-        const qResponse = await requestTraceIncome(qSettings, [{ key: "main:5", side: "main", root: 5, active: true }])
-        expect(qResponse.incomes["main:5"]).toBeGreaterThan(1e-6)
-    })
-
-    it("苏乙 3 根源（原文解析 E+2 / P+1）：逐日目标函数下收益非零；关闭该根源后为 0、重新打开为正", async () => {
-        const response = await requestTraceIncome(
-            suyiSettings({ traceOffRoots: [] }),
-            [{ key: "main:3", side: "main", root: 3, active: true }],
-            SUYI_ID
-        )
-        expect(response.engine).toBe("ts")
-        expect(response.incomes["main:3"]).toBeGreaterThan(1e-6)
-
-        // 已关闭的根源再请求「激活卡」：状态未变化，收益为 0（§136：0 不显示）
-        const closed = await requestTraceIncome(
-            suyiSettings({ traceOffRoots: [3] }),
-            [{ key: "main:3", side: "main", root: 3, active: true }],
-            SUYI_ID
-        )
-        expect(closed.incomes["main:3"]).toBe(0)
-
-        const opening = await requestTraceIncome(
-            suyiSettings({ traceOffRoots: [3] }),
-            [{ key: "main:3", side: "main", root: 3, active: false }],
-            SUYI_ID
-        )
-        expect(opening.incomes["main:3"]).toBeGreaterThan(1e-6)
-
-        // 被动口径：3 根源的 P+1 同样产生非零收益
-        const passive = await requestTraceIncome(
-            suyiSettings({ baseName: "蓄势待发", traceOffRoots: [] }),
-            [{ key: "main:3", side: "main", root: 3, active: true }],
-            SUYI_ID
-        )
-        expect(passive.incomes["main:3"]).toBeGreaterThan(1e-6)
-    })
-
-    it("同一根源的层数 / 覆盖率计入收益：level 3 > level 1 > 0，覆盖率 0.5 介于两者之间", async () => {
-        const berenika = charMap.get("贝蕾妮卡")!
-        const make = (traceStacks: [number, number, number?][]) =>
-            normalizeCharSettings({
-                ...createDefaultCharSettings(),
-                meleeWeapon: 10206,
-                rangedWeapon: 20102,
-                auraMod: 0,
-                baseName: berenika.技能[1].名称,
-                traceOffRoots: [],
-                targetFunction: "技能效益*伤害",
-                traceStacks,
-            })
-        const items = [{ key: "main:1", side: "main", root: 1, active: true }]
-        const full = await requestTraceIncome(make([[1, 3]]), items, berenika.id)
-        const low = await requestTraceIncome(make([[1, 1]]), items, berenika.id)
-        const half = await requestTraceIncome(make([[1, 3, 0.5]]), items, berenika.id)
-        expect(full.incomes["main:1"]).toBeGreaterThan(1e-6)
-        expect(low.incomes["main:1"]).toBeGreaterThan(1e-6)
-        expect(half.incomes["main:1"]).toBeGreaterThan(1e-6)
-        expect(full.incomes["main:1"]).toBeGreaterThan(low.incomes["main:1"])
-        expect(half.incomes["main:1"]).toBeLessThan(full.incomes["main:1"])
-    })
-
-    it("2 根源规则计入收益：持有 菲娜被动(团队) 时关闭收益更高，未持有只剩 4 溯源层数差", async () => {
-        const withTeam = feinaSettings({ buffs: [[FEINA_PASSIVE_TEAM_BUFF, 1]], traceOffRoots: [] })
-        const held = await requestTraceIncome(withTeam, [{ key: "main:2", side: "main", root: 2, active: true }])
-        expect(held.engine).toBe("ts")
-        expect(held.incomes["main:2"]).toBeGreaterThan(1e-6)
-
-        // 关闭状态打开它同样有收益（0.30 → 0.45）
-        const off = feinaSettings({ buffs: [[FEINA_PASSIVE_TEAM_BUFF, 1]], traceOffRoots: [2] })
-        const opening = await requestTraceIncome(off, [{ key: "main:2", side: "main", root: 2, active: false }])
-        expect(opening.incomes["main:2"]).toBeGreaterThan(1e-6)
-
-        // 未持有目标 BUFF：规则不生效，只剩 4 溯源随层数 45→30 的差
-        const withoutTeam = feinaSettings({ traceOffRoots: [] })
-        const bare = await requestTraceIncome(withoutTeam, [{ key: "main:2", side: "main", root: 2, active: true }])
-        expect(bare.incomes["main:2"]).toBeGreaterThan(0)
-        expect(held.incomes["main:2"]).toBeGreaterThan(bare.incomes["main:2"])
-    })
-
-    it("单条失败隔离：坏配置只影响自身（记 0 + failed），未配置的协战侧记 0 且不影响主控条目", async () => {
-        // BigInt 无法 JSON 序列化：基线不需要克隆仍能构建，逐项克隆会抛错
-        const poisoned = { ...feinaSettings({ traceOffRoots: [] }), poison: 1n } as unknown as CharSettings
-        const bad = await requestTraceIncome(poisoned, [{ key: "bad", side: "main", root: 3, active: true }])
-        expect(bad.incomes.bad).toBe(0)
-        expect(bad.failed).toEqual(["bad"])
-
-        // 未配置的协战侧：该条记 0，主控条目照常计算
-        const settings = feinaSettings({ traceOffRoots: [] })
-        const mixed = await requestTraceIncome(settings, [
-            { key: "assist", side: "assist1", root: 1, active: true },
-            { key: "main", side: "main", root: 3, active: true },
+        const response = await requestTraceIncome(solo, [
+            { key: "main:3", side: "main", root: 3, active: true },
+            { key: "main:5", side: "main", root: 5, active: true },
         ])
-        expect(mixed.incomes.assist).toBe(0)
-        expect(mixed.incomes.main).toBeGreaterThan(1e-6)
-        expect(mixed.failed).toBeUndefined()
+        expect(response.engine).toBe("wasm")
+        const keys = state.calls[0].items.map(item => item.key)
+        // 基线一条（#base:main），两卡片各一条翻转（同一翻转 settings 按侧展开）
+        expect(keys).toEqual(["#base:main", "main:3#main", "main:5#main"])
+        // 翻转条目的 settings 与基线不同（traceOffRoots 已翻转）
+        const baseItem = state.calls[0].items[0]
+        const flipped = state.calls[0].items[1]
+        expect(flipped.settings).not.toBe(baseItem.settings)
     })
 
-    it("基数为 0 时所有条目记 0；settings / charId 缺失整体报错", async () => {
-        const zero = feinaSettings({ traceOffRoots: [], targetFunction: "0" })
-        const zeroResponse = await requestTraceIncome(zero, [{ key: "main:3", side: "main", root: 3, active: true }])
-        expect(zeroResponse.incomes["main:3"]).toBe(0)
+    it("只启用协战二时主控自身根源收益为 0：主控不参与合计，基线只展开 assist2", async () => {
+        // 复现线上问题：目标函数只勾协战二，主控的自身型根源不得有收益
+        const settings = teamSettings({ mainTargetEnabled: false })
+        const response = await requestTraceIncome(settings, [
+            { key: "main:3", side: "main", root: 3, active: true },
+            { key: "assist2:6", side: "assist2", root: 6, active: true },
+        ])
+        expect(response.engine).toBe("wasm")
+        const keys = state.calls[0].items.map(item => item.key)
+        expect(keys).toContain("#base:assist2")
+        expect(keys).not.toContain("#base:main")
+        // 主控卡片翻转同样只按 assist2 展开（跨侧效果正确建模的唯一途径）
+        expect(keys).toContain("main:3#assist2")
+        // mock 值恒定 → 主控卡片翻转不改变合计，收益为 0
+        expect(response.incomes["main:3"]).toBe(0)
+    })
 
-        const missingSettings = await sendRawTraceIncome({ charId: FEINA_ID, items: [] })
+    it("收益换算：激活卡求关闭损失 base/flipped-1，关闭卡求打开收益 flipped/base-1", async () => {
+        state.incomeValues = {
+            "#base:main": 200,
+            "main:1#main": 100, // 激活卡：关闭后 200 → 100，收益 200/100-1 = 1
+            "main:2#main": 400, // 关闭卡：打开后 200 → 400，收益 400/200-1 = 1
+        }
+        try {
+            const solo = normalizeCharSettings({
+                ...createDefaultCharSettings(),
+                meleeWeapon: 10302,
+                rangedWeapon: 20601,
+                auraMod: 0,
+                baseName: charMap.get("黎瑟")!.技能[1].名称,
+            })
+            const response = await requestTraceIncome(solo, [
+                { key: "main:1", side: "main", root: 1, active: true },
+                { key: "main:2", side: "main", root: 2, active: false },
+            ])
+            expect(response.incomes["main:1"]).toBeCloseTo(1, 9)
+            expect(response.incomes["main:2"]).toBeCloseTo(1, 9)
+        } finally {
+            state.incomeValues = null
+        }
+    })
+
+    it("翻转无变化时收益为 0（激活卡已被关闭 / 关闭卡本就激活）", async () => {
+        state.incomeValues = { "#base:main": 100, "main:1#main": 100 }
+        try {
+            const solo = normalizeCharSettings({
+                ...createDefaultCharSettings(),
+                meleeWeapon: 10302,
+                rangedWeapon: 20601,
+                auraMod: 0,
+                baseName: charMap.get("黎瑟")!.技能[1].名称,
+            })
+            const response = await requestTraceIncome(solo, [{ key: "main:1", side: "main", root: 1, active: true }])
+            expect(response.incomes["main:1"]).toBe(0)
+        } finally {
+            state.incomeValues = null
+        }
+    })
+
+    it("任一参与侧装配失败时该卡片记 0 并入 failed，不影响其余卡片", async () => {
+        state.incomeValues = {
+            "#base:main": 100,
+            "main:1#main": false, // 翻转装配失败
+            "main:2#main": 150,
+        }
+        try {
+            const solo = normalizeCharSettings({
+                ...createDefaultCharSettings(),
+                meleeWeapon: 10302,
+                rangedWeapon: 20601,
+                auraMod: 0,
+                baseName: charMap.get("黎瑟")!.技能[1].名称,
+            })
+            const response = await requestTraceIncome(solo, [
+                { key: "main:1", side: "main", root: 1, active: true },
+                { key: "main:2", side: "main", root: 2, active: true },
+            ])
+            expect(response.incomes["main:1"]).toBe(0)
+            expect(response.failed).toEqual(["main:1"])
+            expect(response.incomes["main:2"]).toBeCloseTo(100 / 150 - 1, 9)
+        } finally {
+            state.incomeValues = null
+        }
+    })
+
+    it("未配置的协战侧卡片记 0 且不影响主控条目", async () => {
+        const solo = normalizeCharSettings({
+            ...createDefaultCharSettings(),
+            meleeWeapon: 10302,
+            rangedWeapon: 20601,
+            auraMod: 0,
+            baseName: charMap.get("黎瑟")!.技能[1].名称,
+        })
+        state.incomeValues = { "#base:main": 100, "main:1#main": 50, "assist1:1#main": 100 }
+        try {
+            const response = await requestTraceIncome(solo, [
+                { key: "assist1:1", side: "assist1", root: 1, active: true },
+                { key: "main:1", side: "main", root: 1, active: true },
+            ])
+            // 未配置协战不参与合计：翻转不影响 main 段合计，收益自然为 0
+            expect(response.incomes["assist1:1"]).toBe(0)
+            expect(response.incomes["main:1"]).toBeCloseTo(1, 9)
+            expect(response.failed).toBeUndefined()
+        } finally {
+            state.incomeValues = null
+        }
+    })
+
+    it("wasm 执行错误原样上报；settings / charId 缺失整体报错", async () => {
+        state.throwWasm = true
+        try {
+            const solo = normalizeCharSettings({
+                ...createDefaultCharSettings(),
+                meleeWeapon: 10302,
+                rangedWeapon: 20601,
+                auraMod: 0,
+                baseName: charMap.get("黎瑟")!.技能[1].名称,
+            })
+            const response = await requestTraceIncome(solo, [{ key: "main:1", side: "main", root: 1, active: true }])
+            expect(response.engine).toBe("wasm")
+            expect((response as { error?: string }).error).toBeTruthy()
+            expect((response as { wasmError?: string }).wasmError).toBeTruthy()
+        } finally {
+            state.throwWasm = false
+        }
+
+        const missingSettings = await sendRawTraceIncome({ charId: 1801, items: [] })
         expect(missingSettings.error).toContain("溯源收益缺少")
-        const missingChar = await sendRawTraceIncome({ settings: feinaSettings(), items: [] })
+        const missingChar = await sendRawTraceIncome({ settings: {}, items: [] })
         expect(missingChar.error).toContain("溯源收益缺少")
     })
 })
@@ -359,28 +384,24 @@ describe("Calc.worker 目标值请求", () => {
         expect((response as { failed?: string[] }).failed).toContain("b1")
     })
 
-    it("快照缺少原始配置时回退 TS 快照口径", async () => {
+    it("快照缺少原始配置时条目直接失败：快照口径没有队伍 / 升华 / 溯源上下文", async () => {
         const build = snapshot()
         delete build.settings
         const response = await requestTargetValues([{ key: "b1", build }])
-        expect(response.engine).toBe("ts")
+        expect(response.engine).toBe("wasm")
         expect(state.calls).toHaveLength(0)
-        expect(response.values.b1).toBeCloseTo(createBuildFromSnapshot(build).calculate(), 6)
+        expect(response.values.b1).toBeUndefined()
+        expect((response as { failed?: string[] }).failed).toContain("b1")
     })
 
-    it("wasm 不可用时回退 TS 队伍合计：主控 + 启用协战逐侧求和", async () => {
+    it("wasm 不可用时错误原样上报，不用 TS 结果顶替", async () => {
         state.throwWasm = true
         try {
             const response = await requestTargetValues([{ key: "b1", build: snapshot() }])
-            expect(response.engine).toBe("ts")
-            const main = createCharBuildFromSettings(liseFireBuildCharId, liseFireBuildSettings).calculate()
-            const assist1 = createAssistBuildFromSettings(liseFireBuildSettings, "assist1", undefined, {
-                mainCharId: liseFireBuildCharId,
-            })!.calculate()
-            const assist2 = createAssistBuildFromSettings(liseFireBuildSettings, "assist2", undefined, {
-                mainCharId: liseFireBuildCharId,
-            })!.calculate()
-            expect(response.values.b1).toBeCloseTo(main + assist1 + assist2, 6)
+            expect(response.engine).toBe("wasm")
+            expect(response.values?.b1).toBeUndefined()
+            expect((response as { error?: string }).error).toBeTruthy()
+            expect((response as { wasmError?: string }).wasmError).toBeTruthy()
         } finally {
             state.throwWasm = false
         }

@@ -36,6 +36,8 @@ export interface BuffSectionBuffOption {
     label: string
     value: LeveledBuff
     lv: number
+    /** `等级来源` 解析出的技能等级（展示用） */
+    sourceLv?: number
     coverage?: number
     limit?: string | number
     description?: string

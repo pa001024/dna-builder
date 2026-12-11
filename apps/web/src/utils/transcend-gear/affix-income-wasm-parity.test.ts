@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 import { affixes, charMap } from "@/data"
-import { type AffixIncomeComputeRequest, evaluateAffixPlanTs, evaluateAffixPlanWasm, prepareAffixIncomePlan } from "./affix-income-core"
+import { type AffixIncomeComputeRequest, evaluateAffixPlanWasm, prepareAffixIncomePlan } from "./affix-income-core"
+import { evaluateAffixPlanTs } from "./affix-income-oracle"
 import { type AffixRankFormSelection, getAffixRankForm } from "./affix-income-rank"
 import { createIncomeTeamSettings, skillName } from "./income-test-harness"
 

@@ -9,6 +9,8 @@ const { t } = useTranslation()
 const props = defineProps<{
     buff: LeveledBuff
     lv: number
+    /** `等级来源` 解析出的技能等级（展示用，不参与数值） */
+    sourceLv?: number
     selected?: boolean
     income: number
     title?: string
@@ -85,17 +87,13 @@ function setBuffCondition(event: Event) {
                     {{ buff.描述 ? t(buff.描述) : description }}
                 </div>
                 <div
-                    v-if="buff.mx || (selected && coverage !== undefined) || (selected && conditionLabel)"
+                    v-if="buff.mx || buff.等级来源 || (selected && coverage !== undefined) || (selected && conditionLabel)"
                     class="mt-auto flex items-center gap-2 border-t border-base-content/10 pt-2"
                 >
                     <div v-if="buff.mx" class="flex h-6 items-center gap-1.5">
                         <span class="font-orbitron text-[0.625rem] tracking-wide text-base-content/40">Lv.</span>
-                        <template v-if="buff.等级来源">
-                            <span class="font-orbitron text-xs font-medium text-base-content/70">{{ lv }}</span>
-                            <span class="font-orbitron text-[0.625rem] tracking-wide text-base-content/40">({{ buff.等级来源 }})</span>
-                        </template>
                         <NumberInput
-                            v-else-if="selected"
+                            v-if="selected"
                             :model-value="lv"
                             :min="buff.lx || 0"
                             :max="buff.mx"
@@ -103,6 +101,9 @@ function setBuffCondition(event: Event) {
                         />
                         <span v-else class="font-orbitron text-xs font-medium text-base-content/70">{{ lv }}</span>
                     </div>
+                    <span v-if="buff.等级来源" class="font-orbitron text-[0.625rem] tracking-wide text-base-content/40">
+                        ({{ sourceLv !== undefined ? `Lv.${sourceLv} ` : "" }}{{ buff.等级来源 }})
+                    </span>
                     <label
                         v-if="selected && conditionLabel"
                         class="flex items-center gap-1.5 text-[0.6875rem] text-base-content/60 cursor-pointer"

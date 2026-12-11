@@ -50,6 +50,11 @@ onMounted(() => {
 /* 根节点只给 max-h 时 h-full 退化为 auto，把 max-height 继承到 viewport 才能正常滚动 */
 [data-reka-scroll-area-viewport] {
     max-height: inherit;
+    /*
+     * 禁用 scroll anchoring：内容高度变化时 Chromium 会按锚节点选择偶发补偿 scrollTop（表现像锁定滚动底部），
+     * 视口位移把 hover 目标带离光标，形成 pointerleave/enter 抖动循环。
+     */
+    overflow-anchor: none;
 }
 
 [data-reka-scroll-area-viewport] > div {

@@ -83,7 +83,7 @@ impl IncomeSide {
 }
 
 /// 技能等级三键：命中时团队 BUFF 探针必须重建技能等级。
-use crate::buff_level::SKILL_LEVEL_KEYS;
+use crate::const_tables::SKILL_LEVEL_KEYS;
 
 /// 收益比值 `value / base - 1`；分母为零基线时按 0。
 pub(crate) fn income_gain(value: f64, base: f64) -> f64 {

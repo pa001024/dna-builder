@@ -252,9 +252,6 @@ fn income_fast_path_matches_full_rebuild() {
             continue;
         }
         let Some(raw) = tables.buffs.get(&name) else { continue };
-        if raw.str_ref("等级来源").is_some() {
-            continue;
-        }
         let buff = probe_buff(&raw.clone().into_value());
         if SKILL_LEVEL_KEYS.iter().any(|key| {
             buff.props.contains_key(*key)

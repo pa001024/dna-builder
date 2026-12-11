@@ -589,35 +589,6 @@ impl IncomeFast<'_> {
     }
 }
 
-/// 按名移除手动 BUFF 是否连带改写其他 `等级来源` BUFF 的有效等级
-/// （有效等级会重新聚合移除后剩余条目的静态三键）。
-fn buff_remove_changes_levels(
-    payload: &crate::tables::BuildTables,
-    settings: &CharSettings,
-    name: &str,
-) -> bool {
-    let any_level_source = settings
-        .buffs
-        .iter()
-        .filter(|(entry, _, _)| entry.as_str() != name)
-        .any(|(entry, _, _)| {
-            payload
-                .buffs
-                .get(entry)
-                .is_some_and(|raw| raw.str_ref("等级来源").is_some())
-        });
-    if !any_level_source {
-        return false;
-    }
-    settings
-        .buffs
-        .iter()
-        .filter(|(entry, _, _)| entry.as_str() == name)
-        .any(|(entry, _, _)| {
-            crate::buff_level::entry_contributes_skill_levels(payload, entry, &settings.custom_buff)
-        })
-}
-
 /// 单次目标函数值（快路径与 `build_value` 同为单次求值，错误按 0）。
 fn income_target(context: &mut crate::context::BuildContext<'_>) -> f64 {
     let mut state = crate::timeline::EnemyState::fresh(&context.enemy);
@@ -647,14 +618,14 @@ fn income_fast_item<'a>(
             let Some(raw) = payload.buffs.get(name).cloned() else {
                 return Some(Ok(0.0));
             };
-            // `等级来源` / 技能等级属性会改写整侧有效等级；自定义 BUFF 走配置字段
-            if name == "自定义BUFF" || raw.str_ref("等级来源").is_some() {
+            // 技能等级属性会改写整侧有效等级；自定义 BUFF 走配置字段
+            if name == "自定义BUFF" {
                 return None;
             }
             let mut buff = crate::models::LeveledBuff::new(raw, level);
             buff.coverage = coverage;
             buff.update_properties();
-            if crate::buff_level::SKILL_LEVEL_KEYS.iter().any(|key| {
+            if crate::const_tables::SKILL_LEVEL_KEYS.iter().any(|key| {
                 buff.props.contains_key(*key)
                     || buff
                         .attr_expressions
@@ -688,10 +659,8 @@ fn income_fast_item<'a>(
             let name = text("name");
             let identity = crate::buff_exclusion::SourceIdentity::parse(item.get("source"));
             if identity.is_none() {
-                // 按名移除会改动手动 BUFF 名单：溯源触发与 `等级来源` 有效等级可能连带变化
-                if fast.trace_sensitive(payload).contains(name)
-                    || buff_remove_changes_levels(payload, &base.settings, name)
-                {
+                // 按名移除会改动手动 BUFF 名单：溯源触发可能连带变化
+                if fast.trace_sensitive(payload).contains(name) {
                     return None;
                 }
             }
@@ -933,7 +902,7 @@ fn income_item_value(
                 .and_then(crate::config::json_id)
                 .unwrap_or(base.char_id);
             // 协战侧目标值：按 `createAssistBuildFromSettings` 口径装配 peer（restricted 命名空间、
-            // 跨侧装备来源 / `等级来源` 从完整 settings 派生），缺角色 / 无武器 / 缺 loadout 即条目错误。
+            // 跨侧装备来源从完整 settings 派生），缺角色 / 无武器 / 缺 loadout 即条目错误。
             let side = match text("side") {
                 "" | "main" => None,
                 "assist1" => Some(crate::context::AssistSide::Assist1),

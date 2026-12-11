@@ -166,7 +166,6 @@ fn main() {
     let trace_sensitive = dob_calc_core::trace_effects::referenced_buff_names(tables);
     let eligible = |name: &str, raw: &dob_calc_core::record::Record| {
         name != "自定义BUFF"
-            && raw.str_ref("等级来源").is_none()
             && !trace_sensitive.contains(name)
             && {
                 let level = raw.num("mx").unwrap_or(1.0).max(1.0);

@@ -19,8 +19,8 @@ import {
 const WASM_URL = new URL("../../../apps/web/public/wasm/dob_calc_core.wasm", import.meta.url)
 const MODULES_URL = new URL("../../../crates/dob-calc-core/tests/fixtures/modules.json", import.meta.url)
 
-/** 引入、随载荷解析进入产物的标记字符串（旧产物缺失）。 */
-const U126B_MARKER = "旧载荷技能等级加成"
+/** 叠层表达式缩放探针：黎瑟·浴火被动（mx 6）按单层值 × 等级缩放是重构引入的新语义，
+ * 旧产物（表达式只乘覆盖率）会把层数收益放大 mx 倍，行为级测试比字符串标记更可靠。 */
 
 /** wasm 导出。 */
 interface WasmExports {
@@ -118,10 +118,37 @@ function baseSettings(charId: number, target: string): CharSettings {
 }
 
 describe("wasm 产物（三键技能等级）", () => {
-    it("产物包含三键装配标记（旧产物 / 未重建会被抓到）", async () => {
-        const bytes = await readFile(WASM_URL)
-        expect(bytes.includes(Buffer.from(U126B_MARKER, "utf8"))).toBe(true)
-    })
+    it("叠层表达式按单层值 × 等级缩放（旧产物表达式只乘覆盖率，未重建会被抓到）", async () => {
+        const lise = 4103 // 黎瑟·浴火
+        // 黎瑟·浴火被动 mx 6：单层值随被动等级求值，层数由 BUFF 等级控制；
+        // 等级 2 的加成是单层的 2 倍，等级 6 是 6 倍——旧产物（只乘覆盖率）给不出等级缩放
+        const make = (level: number) =>
+            normalizeCharSettings({
+                ...createDefaultCharSettings(),
+                baseName: "迸发射击",
+                charSkillLevel: [10, 10, 10],
+                meleeWeapon: 10302,
+                rangedWeapon: 20102,
+                auraMod: 0,
+                traceOffRoots: [1, 2, 3, 4, 5, 6, 7],
+                targetFunction: "伤害",
+                buffs: [["黎瑟·浴火被动", level]],
+            })
+        const requests = [make(1), make(2), make(6)].map(settings => ({ charId: lise, settings: withWasmTranscendPayload(lise, settings) }))
+        const envelopes = await evaluateWithWasm(requests)
+        for (const [index, settings] of [make(1), make(2), make(6)].entries()) {
+            const envelope = envelopes[index]
+            expect(envelope.ok, envelope.error).toBe(true)
+            expect(envelope.result?.error ?? "").toBe("")
+            const tsValue = createCharBuildFromSettings(lise, settings)!.calculate()
+            const wasmValue = envelope.result?.targetValue ?? Number.NaN
+            const tolerance = Math.max(Math.abs(tsValue) * 1e-9, 1e-9)
+            expect(
+                Math.abs(wasmValue - tsValue),
+                `叠层缩放 lv${settings.buffs[0][1]}: wasm ${wasmValue} vs TS ${tsValue}`
+            ).toBeLessThanOrEqual(tolerance)
+        }
+    }, 120_000)
 
     it("装备 / 溯源 / 自定义 BUFF 三键来源与 TS 同值", async () => {
         const xierda = charMap.get("希尔妲")!.id

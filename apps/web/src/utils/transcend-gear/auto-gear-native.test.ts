@@ -30,12 +30,6 @@ import { getAffixRollRange, getRandomAffixPool } from "./generation"
  * worker 的 native → TS 回退切换用模块桩验证。
  */
 
-const wasmReady = vi.hoisted(() => ({ ready: true }))
-vi.mock("@/data/CalcWasm", async importOriginal => {
-    const actual = await importOriginal<typeof import("@/data/CalcWasm")>()
-    return { ...actual, isWasmAutogearReady: async () => wasmReady.ready }
-})
-
 vi.mock("./auto-gear-native", async importOriginal => {
     const actual = await importOriginal<typeof import("./auto-gear-native")>()
     return { ...actual, generateAutoGearNative: vi.fn() }
@@ -74,7 +68,6 @@ function gemOf(slotType: number): number | undefined {
 }
 
 beforeEach(() => {
-    wasmReady.ready = true
     vi.mocked(generateAutoGearNative).mockReset()
     vi.mocked(tsGenerateAutoGear).mockClear()
 })
@@ -173,24 +166,22 @@ describe("auto-gear-native：选择物化", () => {
     })
 })
 
-describe("auto-gear-task：引擎切换", () => {
-    it("原生可用时直接采用原生结果并转发日志", async () => {
+describe("auto-gear-task：wasm 单引擎", () => {
+    it("直接采用原生结果并转发日志", async () => {
         const native: AutoGearResult = { groups: { main: [{ slotId: 1, item: { slotType: 1 } } as never] }, log: ["native"] }
         vi.mocked(generateAutoGearNative).mockResolvedValue(native)
         const log: string[] = []
         const result = await runAutoGear([contextOf([1])], message => log.push(message))
         expect(result.groups).toBe(native.groups)
         expect(result.engine).toBe("wasm")
-        expect(log).toEqual(["正在准备生成引擎…", "生成引擎：Rust（wasm）", "native"])
+        expect(log).toEqual(["生成引擎：Rust（wasm）", "native"])
         expect(tsGenerateAutoGear).not.toHaveBeenCalled()
     })
 
-    it("原生不可用（WasmUnavailableError）时回退 TS", async () => {
+    it("原生不可用（WasmUnavailableError）原样上抛，不回退 TS", async () => {
         vi.mocked(generateAutoGearNative).mockRejectedValue(new WasmUnavailableError())
-        const result = await runAutoGear([contextOf([1])])
-        expect(result.groups).toBe(tsResult.groups)
-        expect(result.engine).toBe("ts")
-        expect(tsGenerateAutoGear).toHaveBeenCalledOnce()
+        await expect(runAutoGear([contextOf([1])])).rejects.toThrow()
+        expect(tsGenerateAutoGear).not.toHaveBeenCalled()
     })
 
     it("原生执行错误原样上抛，不用 TS 顶替", async () => {

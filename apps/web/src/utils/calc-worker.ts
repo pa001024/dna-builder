@@ -14,7 +14,7 @@ import { registerDataPackHydrationCallback } from "@/utils/data-pack/data-pack-b
 import { recordWorkerRequest } from "@/utils/nodeEditorPerf"
 import type { PageEvalInput, PageEvalResult } from "@/utils/page-eval"
 import type { AffixIncomeComputeRequest } from "@/utils/transcend-gear/affix-income-core"
-import type { AutoGearContext } from "@/utils/transcend-gear/auto-gear"
+import type { AutoGearContext } from "@/utils/transcend-gear/auto-gear-materialize"
 import type { GearIncomeComputeRequest } from "@/utils/transcend-gear/income-core"
 
 /** 升华装备生成请求：与构筑求值共用同一个 worker，`handleCalcRequest` 不处理此类型 */

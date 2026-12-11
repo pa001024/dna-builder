@@ -30,41 +30,20 @@ import {
     isAffixConflicting,
     type TranscendGearDraft,
 } from "./generation"
-import { evaluateGearCandidates, evaluateGearSurvival, type GearIncomeBatchContext } from "./income-core"
+import { evaluateGearCandidates } from "./income-core"
+import { evaluateGearSurvival } from "./income-oracle"
 
 /**
- * 升华装备自动生成：按「目标函数卡团队合计」逐槽分阶段贪心，产出收益最高的整套装备。
- * 与做装 UI 共用 `buildGearItem` / 归一化口径；收益评估全部走 `income-core` 的批量 wasm 求值，
- * 因此天赋、既有装备、协战队友 BUFF（如激昂号令护符 +430 昂扬）天然计入稀释。
+ * 升华装备自动生成的 TS 参考实现（oracle）：只服务 parity 测试与算法对照，不进生产路径。
+ * 生产由 Rust `dobcc_autogear`（`auto-gear-native.ts`）执行；两边的算法等价由
+ * `auto-gear-native.test.ts` 的 parity 断言保证。
  */
 
-/** 生成进度日志回调 */
-export type AutoGearLog = (message: string) => void
+// 类型与物化口径集中在 materialize 模块（生产链共用）；此处再导出保持 oracle 测试的 import 面
+export type { AutoGearChoice, AutoGearContext, AutoGearLog, AutoGearResult, TranscendGearGroupsPatch } from "./auto-gear-materialize"
+export { materializeAutoGearChoice, materializeAutoGearGroups } from "./auto-gear-materialize"
 
-/** 生成上下文：宿主设置 + 参与侧 + 背包快照 */
-export interface AutoGearContext extends GearIncomeBatchContext {
-    /** 该侧角色 id（角色专属词缀门控；协战侧取 teamN） */
-    ownerCharId: number
-    /** 该侧的装备位区间（含端点） */
-    slotIds: number[]
-    /** 该侧原始装备组（生成时整体替换） */
-    gear: TranscendGearGroup
-}
-
-/** 整套生成结果 */
-export interface AutoGearResult {
-    /** side → 新装备组（已排序） */
-    groups: Partial<Record<TranscendSlotGroup, TranscendGearGroup>>
-    /** 逐槽日志摘要 */
-    log: string[]
-}
-
-/** 写回宿主设置的三组装备（应用自动构筑结果时一并落盘） */
-export interface TranscendGearGroupsPatch {
-    mainGear?: TranscendGearGroup
-    assist1Gear?: TranscendGearGroup
-    assist2Gear?: TranscendGearGroup
-}
+import type { AutoGearContext, AutoGearLog, AutoGearResult } from "./auto-gear-materialize"
 
 /** 普通品质 id：4 条随机词条 */
 const NORMAL_RARITY_ID = 5
@@ -562,56 +541,4 @@ export async function generateAutoGear(contexts: readonly AutoGearContext[], log
         append(`完成 ${SIDE_LABELS[context.side]} 装备生成`)
     }
     return { groups, log: logLines }
-}
-
-/** 原生搜索返回的单槽选择（`dobcc_autogear` 结果条目） */
-export interface AutoGearChoice {
-    slotId: number
-    uniqueId: number | null
-    randomAffixIds: number[]
-    temperingAffixId: number | null
-    finalAffixId: number | null
-    gemIds: number[]
-}
-
-/**
- * 把原生搜索的选择物化成装备格（与做装 UI 同口径：满强度、满 roll、太古、精锻满级、逐孔宝石）。
- * @param choice 单槽选择
- * @returns 装备格；槽位非法时 null
- */
-export function materializeAutoGearChoice(choice: AutoGearChoice): { slotId: number; item: TranscendGearItemConfig } | null {
-    const slotId = Math.round(Number(choice.slotId))
-    const slotType = getTranscendSlotType(slotId)
-    if (!slotType) return null
-    const draft: TranscendGearDraft = choice.uniqueId ? uniqueDraft(choice.uniqueId) : normalDraft(slotType)
-    draft.randomAffixes = choice.randomAffixIds
-        .map(id => affixes.find(item => item.id === id))
-        .filter((affix): affix is DnaSeasonAffix => !!affix)
-        .map(affix => maxRoll(affix, "random"))
-    if (choice.temperingAffixId) {
-        const affix = affixes.find(item => item.id === choice.temperingAffixId)
-        if (affix) draft.temperingAffix = { ...maxRoll(affix, "tempering"), source: "tempering" }
-    }
-    draft.masterworkLevel = getMasterworkMax()
-    draft.finalMasterworkAffixId = choice.finalAffixId ?? undefined
-    const item = choice.gemIds.length ? withGems(slotType, draft, choice.gemIds) : assemble(slotType, draft)
-    return { slotId, item }
-}
-
-/**
- * 物化整套原生搜索结果：side → 排序后的装备组。
- * @param groups 原生侧 → 选择数组
- * @returns side → 新装备组
- */
-export function materializeAutoGearGroups(
-    groups: Partial<Record<TranscendSlotGroup, readonly AutoGearChoice[]>>
-): Partial<Record<TranscendSlotGroup, TranscendGearGroup>> {
-    const output: Partial<Record<TranscendSlotGroup, TranscendGearGroup>> = {}
-    for (const [side, choices] of Object.entries(groups)) {
-        output[side as TranscendSlotGroup] = (choices ?? [])
-            .map(choice => materializeAutoGearChoice(choice))
-            .filter((entry): entry is { slotId: number; item: TranscendGearItemConfig } => !!entry)
-            .sort((left, right) => left.slotId - right.slotId) as TranscendGearGroup
-    }
-    return output
 }

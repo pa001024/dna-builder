@@ -52,6 +52,8 @@ export interface TraceIncomeRequest {
     charId: number
     settings: CharSettings
     items: TraceIncomeItem[]
+    /** 构筑快照：useGlobal 侧的特效等级以快照实际生效值为准（与收益请求同一口径） */
+    build?: CharBuildWorkerSnapshot
 }
 
 /**

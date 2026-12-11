@@ -16,7 +16,6 @@ pub mod attrmap;
 pub mod autobuild;
 pub mod autogear;
 pub mod buff_exclusion;
-pub mod buff_level;
 pub mod capi;
 pub mod carried;
 pub(crate) mod closure;

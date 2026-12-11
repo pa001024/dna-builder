@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CharBuild } from "../CharBuild"
-import { createAssistBuildFromSettings, createCharBuildFromSettings } from "../CharBuildHelper"
+import { createAssistBuildFromSettings, createBuffLevelResolver, createCharBuildFromSettings } from "../CharBuildHelper"
 import { type CharSettings, createDefaultAssistSideSettings, createDefaultCharSettings, normalizeCharSettings } from "../charSettings"
 import buffData from "../d/buff.data"
 import { LeveledBuff, LeveledChar, LeveledWeapon } from "../leveled"
@@ -57,12 +57,13 @@ function feinaSettings(qLevel: number, patch: Partial<CharSettings> = {}): CharS
 const CHASE_KEYS = ["水属性追伤", "火属性追伤", "雷属性追伤", "风属性追伤"] as const
 
 describe("技能等级 BUFF 数据契约", () => {
-    it("20 条 BUFF 均为技能字段表达式 + 等级来源，且不再有 12 项等级数组", () => {
+    it("20 条 BUFF 均为技能字段表达式 + 等级来源（非叠层、不镜像技能等级），且不再有 12 项等级数组", () => {
         for (const [name, source] of Object.entries(SKILL_LEVEL_BUFFS)) {
             const buff = buffData.find(item => item.名称 === name)
             expect(buff, name).toBeTruthy()
             expect(buff!.等级来源, name).toBe(source)
-            expect(buff!.mx, name).toBe(30)
+            // 等级是真实层数：非叠层 BUFF 不设 mx，等级恒为 1
+            expect(buff!.mx, name).toBeUndefined()
             const values = Object.values(buff!.attr ?? {})
             expect(values.length, name).toBeGreaterThan(0)
             for (const value of values) {
@@ -88,16 +89,22 @@ describe("技能等级 BUFF 数据契约", () => {
 })
 
 describe("等级来源联动（主控 / 协战）", () => {
-    it("主控菲娜 Q=10/12/30 → 四元素 0.15/0.172/0.37，BUFF 等级同步", () => {
+    it("主控菲娜 Q=10/12/30 → 四元素 0.15/0.172/0.37；等级是真实层数（恒 1），展示等级取有效技能等级", () => {
         for (const [qLevel, expected] of [
             [10, 0.15],
             [12, 0.172],
             [30, 0.37],
         ] as const) {
-            const build = createCharBuildFromSettings(1801, feinaSettings(qLevel))
+            const settings = feinaSettings(qLevel)
+            const build = createCharBuildFromSettings(1801, settings)
             const panel = build.calculateWeaponAttributes(build.meleeWeapon).weapon!
             for (const key of CHASE_KEYS) expect(panel[key], `${key} Q=${qLevel}`).toBeCloseTo(expected, 9)
-            expect(build.buffs.find(buff => buff.名称 === "菲娜Q")!.等级).toBe(qLevel)
+            const buff = build.buffs.find(buff => buff.名称 === "菲娜Q")!
+            // 等级是真实层数：非叠层 BUFF 不设 mx，实例等级恒 1
+            expect(buff.等级).toBe(1)
+            // 展示用技能等级（不改写 BUFF 等级）：与有效 Q 同步
+            const resolver = createBuffLevelResolver(settings, "main", 1801, build.skillLevel)
+            expect(resolver(buff)).toBe(qLevel)
         }
     })
 
@@ -110,7 +117,9 @@ describe("等级来源联动（主控 / 协战）", () => {
         })
         const q10 = createCharBuildFromSettings(1501, settings)
         expect(q10.calculateWeaponAttributes(q10.meleeWeapon).weapon!.水属性追伤).toBeCloseTo(0.15, 9)
-        expect(q10.buffs.find(buff => buff.名称 === "菲娜Q")!.等级).toBe(10)
+        const q10Buff = q10.buffs.find(buff => buff.名称 === "菲娜Q")!
+        expect(q10Buff.等级).toBe(1)
+        expect(createBuffLevelResolver(settings, "main", 1501, q10.skillLevel)(q10Buff)).toBe(10)
 
         const raised = normalizeCharSettings({
             ...settings,
@@ -123,7 +132,9 @@ describe("等级来源联动（主控 / 协战）", () => {
         })
         const q20 = createCharBuildFromSettings(1501, raised)
         expect(q20.calculateWeaponAttributes(q20.meleeWeapon).weapon!.水属性追伤).toBeCloseTo(0.26, 9)
-        expect(q20.buffs.find(buff => buff.名称 === "菲娜Q")!.等级).toBe(20)
+        const q20Buff = q20.buffs.find(buff => buff.名称 === "菲娜Q")!
+        expect(q20Buff.等级).toBe(1)
+        expect(createBuffLevelResolver(raised, "main", 1501, q20.skillLevel)(q20Buff)).toBe(20)
         expect(raised.buffs[0]).toEqual(["菲娜Q", 12])
     })
 
@@ -142,7 +153,7 @@ describe("等级来源联动（主控 / 协战）", () => {
         const build = createCharBuildFromSettings(1801, settings)
         expect(build.getSkillLevel(1)).toBe(17)
         expect(build.calculateWeaponAttributes(build.meleeWeapon).weapon!.水属性追伤).toBeCloseTo(0.227, 9)
-        expect(build.buffs.find(buff => buff.名称 === "菲娜Q")!.等级).toBe(17)
+        expect(build.buffs.find(buff => buff.名称 === "菲娜Q")!.等级).toBe(1)
     })
 
     it("自定义 BUFF 静态三键计入等级来源预解析：Q+5 → 菲娜Q 15 级", () => {
@@ -156,7 +167,7 @@ describe("等级来源联动（主控 / 协战）", () => {
         })
         const build = createCharBuildFromSettings(1801, settings)
         expect(build.getSkillLevel(1)).toBe(15)
-        expect(build.buffs.find(buff => buff.名称 === "菲娜Q")!.等级).toBe(15)
+        expect(build.buffs.find(buff => buff.名称 === "菲娜Q")!.等级).toBe(1)
     })
 })
 
@@ -199,9 +210,15 @@ describe("wasm 请求副本", () => {
         expect(assistRequest.buffs[0]?.slice(0, 2)).toEqual(["菲娜Q", 12])
         expect(assistRequest.assist1?.buffs[0]?.slice(0, 2)).toEqual(["菲娜被动(自身)", 1])
         const assistBuild = createCharBuildFromSettings(1501, assistSettings)!
-        expect(assistBuild.buffs.find(buff => buff.名称 === "菲娜Q")!.等级).toBe(20)
+        const mainQBuff = assistBuild.buffs.find(buff => buff.名称 === "菲娜Q")!
+        expect(mainQBuff.等级).toBe(1)
+        // 主控持有菲娜Q：展示等级取来源侧（协战菲娜）有效 Q（20）
+        expect(createBuffLevelResolver(assistSettings, "main", 1501, assistBuild.skillLevel)(mainQBuff)).toBe(20)
         const peerBuild = createAssistBuildFromSettings(assistSettings, "assist1")!
-        expect(peerBuild.buffs.find(buff => buff.名称 === "菲娜被动(自身)")!.等级).toBe(10)
+        const peerPassive = peerBuild.buffs.find(buff => buff.名称 === "菲娜被动(自身)")!
+        expect(peerPassive.等级).toBe(1)
+        // 协战自身持有：展示等级取本侧有效 P（10）
+        expect(createBuffLevelResolver(assistSettings, "assist1", 1801, peerBuild.skillLevel)(peerPassive)).toBe(10)
         expect(assistSettings.buffs[0]?.slice(0, 2)).toEqual(["菲娜Q", 12])
         expect(assistSettings.assist1.buffs[0]?.slice(0, 2)).toEqual(["菲娜被动(自身)", 1])
     })

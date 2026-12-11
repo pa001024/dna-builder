@@ -628,6 +628,24 @@ function mainSlotOf(slotType: number): number {
  * @param slotId 装备位
  * @returns 归一化后的完整角色配置
  */
+/**
+ * 妮弗尔夫人（1502）测试构筑：主控月猎、技能 10·10·10、近战 10299 / 远程 20603、关溯。
+ * @param item 主控装备
+ * @param slotId 装备位
+ * @returns 归一化后的完整角色配置
+ */
+function nifuSettings(item: TranscendGearItemConfig, slotId: number): CharSettings {
+    const settings = createDefaultCharSettings()
+    settings.baseName = "月猎"
+    settings.charSkillLevel = [10, 10, 10]
+    settings.meleeWeapon = 10299
+    settings.rangedWeapon = 20603
+    settings.targetFunction = "伤害"
+    settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
+    settings.transcend = { ...settings.transcend, enabled: true, mainGear: [{ slotId, item }] }
+    return normalizeCharSettings(settings)
+}
+
 function feinaSettings(item: TranscendGearItemConfig, slotId: number): CharSettings {
     const settings = createDefaultCharSettings()
     settings.baseName = charMap.get(1801)?.技能?.[0]?.名称 ?? ""
@@ -668,25 +686,28 @@ describe("suppress 端到端穿透", () => {
     })
 
     it("requestAffixIncomes 走真实管线：专属整体与技能等级组件都非 0（suppress 穿透到求值）", async () => {
+        // 150202 妮弗尔夫人战技+10：日食伤害随 E 等级索引（不用 180101——它的替换技能是固定倍率，E 等级本就无收益）
         installIncomeTestHarness("real")
-        const item = uniqueItemOf(180101)
+        const item = uniqueItemOf(150202)
         const slotId = mainSlotOf(item.slotType)
-        const context = createTranscendGainContext({ settings: feinaSettings(item, slotId), charId: 1801 })
+        const settings = nifuSettings(item, slotId)
+        const context = createTranscendGainContext({ settings, charId: 1502 })
 
         const result = await requestAffixIncomes({
             side: "main",
             baselineGear: withGearItem([], slotId, item),
             slotId,
-            candidates: createAffixIncomeCandidates(item, { charId: 1801 }),
+            candidates: createAffixIncomeCandidates(item, { charId: 1502 }),
             gainContext: context,
         })
 
-        const overall = result.incomes[getUniqueAffixIncomeKey(180101)]
-        const component = result.incomes["unique-component:180101:attr:0:E技能等级"]
+        const overall = result.incomes[getUniqueAffixIncomeKey(150202)]
+        const component = result.incomes["unique-component:150202:attr:0:E技能等级"]
         expect(overall).toBeGreaterThan(0)
-        // suppress 未穿透时组件收益恒 0（候选 = 基准）
+        // suppress 未穿透时组件收益恒 0（候选 = 基准）；该词条收益全部来自战技等级（机制行无伤害贡献），
+        // 组件与整体同值——穿透成立的关键是组件非 0
         expect(component).toBeGreaterThan(0)
-        expect(component!).toBeLessThan(overall!)
+        expect(component!).toBeLessThanOrEqual(overall!)
     })
 
     it("门控不匹配：专属整体 / 明细候选都不产出（收益表无 key，界面不显示）", async () => {

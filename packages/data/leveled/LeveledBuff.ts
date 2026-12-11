@@ -288,6 +288,8 @@ export class LeveledBuff implements Buff {
     /**
      * 根据当前属性上下文刷新attr表中的动态表达式，结果写入 values。
      * 静态值（number/number[]）由 updatePropertiesByLevel 按等级物化，此处只处理 string 表达式。
+     * 表达式按「单层值」书写，与静态数值共用同一等级缩放公式（层数由 BUFF 等级控制）；
+     * `等级来源` 只是展示元数据，不影响等级与数值。
      * @param attrs 当前角色属性
      * @param evaluateAttr 表达式求值函数
      * @returns 是否发生字段变更
@@ -296,10 +298,12 @@ export class LeveledBuff implements Buff {
         const attr = this._originalBuffData.attr
         if (!attr) return false
         let changed = false
+        const scale = this.levelScale
         for (const [key, expression] of Object.entries(attr)) {
             if (typeof expression !== "string") continue
             const property = resolveBuffPropertyName(key)
-            const value = normalizeDynamicAttrValue(evaluateAttr(expression, attrs)) * this._coverage
+            let value = normalizeDynamicAttrValue(evaluateAttr(expression, attrs)) * scale
+            if (property === "神智回复" || property === "单次神智回复") value = Math.round(value)
             if (this.values[property] !== value) {
                 this.values[property] = value
                 changed = true
@@ -359,6 +363,18 @@ export class LeveledBuff implements Buff {
         return `@${property}` in (this._originalBuffData.attr ?? {})
     }
     /**
+     * 数值等级缩放因子：静态数值与单层表达式共用同一等级公式。
+     * 属性值 = 满级属性/a*(1+(x-1)/b)，再乘武器精炼与覆盖率。
+     * 公有但不可枚举（prototype getter）：序列化与结构类型均不受影响。
+     */
+    get levelScale() {
+        const a = this.a || 1
+        const b = this.b || 1
+        const lx = this.lx ?? 1
+        return ((1 + (this._等级 - lx) / b) / a) * this._ratio * this._coverage
+    }
+
+    /**
      * 根据等级更新Buff属性，结果写入 values。
      * 属性值 = 满级属性/a*(1+(x-1)/b)
      * 举例: 对技能来说, 如果满级属性为10级数值
@@ -369,8 +385,6 @@ export class LeveledBuff implements Buff {
     updatePropertiesByLevel(): void {
         // 属性被改写：推进版本号，让上层的属性汇总表知道自己的快照已过期
         LeveledBuff.propertiesRevision++
-        const a = this.a || 1
-        const b = this.b || 1
         const lx = this.lx ?? 1
         const x = this._等级
 
@@ -380,10 +394,9 @@ export class LeveledBuff implements Buff {
         for (const [key, maxValue] of Object.entries(attr)) {
             const property = resolveBuffPropertyName(key)
             if (Array.isArray(maxValue)) {
-                this.values[property] = maxValue[Math.min(x, maxValue.length) - (this.lx ?? 1)] * this._ratio * this._coverage
+                this.values[property] = maxValue[Math.min(x, maxValue.length) - lx] * this._ratio * this._coverage
             } else if (typeof maxValue === "number") {
-                // 属性值 = 满级属性/a*(1+(x-1)/b)
-                let currentValue = (maxValue / a) * (1 + (x - lx) / b) * this._ratio * this._coverage
+                let currentValue = maxValue * this.levelScale
                 if (property === "神智回复" || property === "单次神智回复") currentValue = Math.round(currentValue)
                 this.values[property] = currentValue
             }

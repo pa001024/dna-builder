@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 import { charMap, type TranscendGearItemConfig } from "@/data"
-import { computeGearIncomes, evaluatePlanTs, evaluatePlanWasm, type GearIncomeComputeRequest, prepareIncomePlan } from "./income-core"
+import { computeGearIncomes, evaluatePlanWasm, type GearIncomeComputeRequest, prepareIncomePlan } from "./income-core"
+import { evaluatePlanTs } from "./income-oracle"
 import { createIncomeTeamSettings, normalItem, setGear, uniqueItemOf } from "./income-test-harness"
 
 /**

@@ -321,8 +321,7 @@ export function hasTierRange(affix: DnaSeasonAffix): boolean {
 
 /**
  * 当前生效的最终精锻目标下标：精锻满级且目标词条带最终精锻公式时才算数。
- * 满级口径与滑杆 / 摘要同源（数据 craft 1 `maxCount`）；craft 状态缺失时由 `getGearCraftState`
- * 按 per-affix 字段回退（旧数据）。
+ * 满级口径与滑杆 / 摘要同源（数据 craft 1 `maxCount`）；无 craft 状态的物品没有生效目标。
  * @param item 装备物品
  * @param state 已解析的 craft 状态（避免同一物品重复解析）
  * @returns 生效目标的词条下标；无效时 undefined
@@ -368,7 +367,7 @@ export function getItemAffixLines(item: TranscendGearItemConfig, slotId = 0): Ge
         const base = index === baseIndex
         const ancient = !base && roll.ancient === true
         const finalMasterwork = !base && index === craftState.finalMasterworkAffixIndex
-        const tempering = !base && index === craftState.temperingAffixIndex
+        const tempering = !base && (index === craftState.temperingAffixIndex || source === "tempering")
         const enchant = !base && index === craftState.enchantAffixIndex
         const unique = uniqueAffixId !== undefined && roll.affixId === uniqueAffixId
         const forge = ancient || finalMasterwork || tempering || enchant

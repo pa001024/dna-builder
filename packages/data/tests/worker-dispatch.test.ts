@@ -195,15 +195,15 @@ describe("引擎选择只看数据与环境（表达式内容不参与）", () =
         expect(targetValues.values?.b1).toBe(2)
     })
 
-    it("autobuild 缺 charId / settings → TS，wasm 零调用", async () => {
+    it("autobuild 缺 charId / settings → 错误上报，wasm 零调用", async () => {
         const settings = createTeamSettings("1+1")
         const request = createAutobuildRequest(settings, 6)
         const response = await sendRequest({ ...request, charId: undefined, settings: undefined })
         expect(wasm.autobuild).not.toHaveBeenCalled()
-        expect(response.engine).toBe("ts")
+        expect(response.error).toBeTruthy()
     })
 
-    it("income 缺 settings（快照也没有）→ TS，wasm 零调用", async () => {
+    it("income 缺 settings（快照也没有）→ 错误上报，wasm 零调用", async () => {
         const settings = createTeamSettings("1+1")
         const build = createWorkerSnapshot(createCharBuildFromSettings(MAIN_ID, settings))
         const response = await sendRequest({
@@ -213,10 +213,10 @@ describe("引擎选择只看数据与环境（表达式内容不参与）", () =
             buffs: [],
         })
         expect(wasm.income).not.toHaveBeenCalled()
-        expect(response.engine).toBe("ts")
+        expect(response.error).toBeTruthy()
     })
 
-    it("targetValues 条目缺 build.settings → TS", async () => {
+    it("targetValues 条目缺 build.settings → 条目失败（快照口径没有队伍 / 升华 / 溯源上下文）", async () => {
         const settings = createTeamSettings("1+1")
         const build = createWorkerSnapshot(createCharBuildFromSettings(MAIN_ID, settings))
         const response = await sendRequest({
@@ -225,8 +225,7 @@ describe("引擎选择只看数据与环境（表达式内容不参与）", () =
             builds: [{ key: "no-settings", build: { ...build, settings: undefined } }],
         })
         expect(wasm.income).not.toHaveBeenCalled()
-        expect(response.engine).toBe("ts")
-        expect(response.values?.["no-settings"]).toBeGreaterThan(0)
+        expect(response.values?.["no-settings"]).toBeUndefined()
     })
 })
 
@@ -243,7 +242,7 @@ describe("wasm 执行错误：上报 wasmError，不得用 TS 结果顶替", () 
         expect(response.error).toBe("构筑求值失败")
         expect(response.wasmError).toBe("构筑求值失败")
         expect(response.evaluation).toBeUndefined()
-        expect(response.engine).toBeUndefined()
+        expect(response.engine).toBe("wasm")
     })
 
     it("panels：无 panels、engine 留空", async () => {
@@ -259,7 +258,7 @@ describe("wasm 执行错误：上报 wasmError，不得用 TS 结果顶替", () 
         expect(response.error).toBe("面板求值失败")
         expect(response.wasmError).toBe("面板求值失败")
         expect(response.panels).toBeUndefined()
-        expect(response.engine).toBeUndefined()
+        expect(response.engine).toBe("wasm")
     })
 
     it("autobuild：无 newBuild，engine 标记 wasm", async () => {
@@ -303,40 +302,38 @@ describe("wasm 执行错误：上报 wasmError，不得用 TS 结果顶替", () 
     })
 })
 
-describe("wasm 模块不可用（环境）：走 TS 且不写 wasmError", () => {
-    it("evaluate / panels → TS 结果", async () => {
+describe("wasm 模块不可用（环境）：错误原样上报（TS 引擎已移除）", () => {
+    it("evaluate / panels / autobuild / income / targetValues 全部失败", async () => {
         wasm.evaluate.mockRejectedValue(new WasmUnavailableError())
         wasm.panels.mockRejectedValue(new WasmUnavailableError())
-        const settings = createTeamSettings("1+1")
-        const evaluate = await sendRequest({ id: 21, kind: "evaluate", charId: MAIN_ID, settings })
-        expect(evaluate.engine).toBe("ts")
-        expect(evaluate.wasmError).toBeUndefined()
-        expect(evaluate.evaluation?.engine).toBe("ts")
-
-        const panels = await sendRequest({ id: 22, kind: "panels", charId: MAIN_ID, settings, panels: ["char"] })
-        expect(panels.engine).toBe("ts")
-        expect(panels.wasmError).toBeUndefined()
-        expect(panels.panels?.char).toBeDefined()
-    })
-
-    it("autobuild / income / targetValues → TS 结果", async () => {
         wasm.autobuild.mockRejectedValue(new WasmUnavailableError())
         wasm.income.mockRejectedValue(new WasmUnavailableError())
         const settings = createTeamSettings("1+1")
+
+        const evaluate = await sendRequest({ id: 21, kind: "evaluate", charId: MAIN_ID, settings })
+        expect(evaluate.error).toBeTruthy()
+        expect(evaluate.wasmError).toBeTruthy()
+        expect(evaluate.evaluation).toBeUndefined()
+
+        const panels = await sendRequest({ id: 22, kind: "panels", charId: MAIN_ID, settings, panels: ["char"] })
+        expect(panels.error).toBeTruthy()
+        expect(panels.wasmError).toBeTruthy()
+        expect(panels.panels).toBeUndefined()
+
         const autobuild = await sendRequest(createAutobuildRequest(settings, 23))
-        expect(autobuild.engine).toBe("ts")
-        expect(autobuild.wasmError).toBeUndefined()
-        expect(autobuild.newBuild).toBeDefined()
+        expect(autobuild.error).toBeTruthy()
+        expect(autobuild.wasmError).toBeTruthy()
 
         const build = createWorkerSnapshot(createCharBuildFromSettings(MAIN_ID, settings))
         const income = await sendRequest({ id: 24, kind: "income", charId: MAIN_ID, settings, build, buffs: [] })
-        expect(income.engine).toBe("ts")
-        expect(income.wasmError).toBeUndefined()
+        expect(income.error).toBeTruthy()
+        expect(income.wasmError).toBeTruthy()
+        expect(income.incomes).toBeUndefined()
 
         const targetValues = await sendRequest({ id: 25, kind: "targetValues", builds: [{ key: "t", build }] })
-        expect(targetValues.engine).toBe("ts")
-        expect(targetValues.wasmError).toBeUndefined()
-        expect(targetValues.values?.t).toBeGreaterThan(0)
+        expect(targetValues.error).toBeTruthy()
+        expect(targetValues.wasmError).toBeTruthy()
+        expect(targetValues.values).toBeUndefined()
     })
 })
 

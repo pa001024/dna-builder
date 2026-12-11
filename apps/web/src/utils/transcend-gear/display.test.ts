@@ -190,20 +190,6 @@ describe("装备标记判定", () => {
         expect(hasFinalMasterworkGearAffix(authority)).toBe(true)
     })
 
-    it("旧数据正例：无 craft、finalMasterwork 且精锻满级时最终标记亮起", () => {
-        const legacy = item({
-            slotType: 1,
-            affixes: [
-                roll(BASE_AFFIX_ID, { source: "base", masterworkLevel: 10 }),
-                roll(FINAL_AFFIX_ID, { source: "random", masterworkLevel: 10, finalMasterwork: true }),
-            ],
-        })
-        const line = getItemAffixLines(legacy).find(entry => entry.roll.affixId === FINAL_AFFIX_ID)!
-
-        expect(isFinalMasterworkGearLine(line)).toBe(true)
-        expect(hasFinalMasterworkGearAffix(legacy)).toBe(true)
-    })
-
     it("craft 与 per-affix 冲突：craft 满级但无最终目标时旧快照不生效", () => {
         const conflict = item({
             slotType: 1,

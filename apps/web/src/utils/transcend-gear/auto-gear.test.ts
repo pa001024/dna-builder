@@ -46,6 +46,13 @@ vi.mock("./income-core", async importOriginal => {
             }
             return { baseline: 0, incomes, failures: [] }
         },
+    }
+})
+
+vi.mock("./income-oracle", async importOriginal => {
+    const actual = await importOriginal<typeof import("./income-oracle")>()
+    return {
+        ...actual,
         evaluateGearSurvival: (
             _context: unknown,
             gear: readonly {

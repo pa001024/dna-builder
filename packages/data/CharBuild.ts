@@ -17,9 +17,11 @@ import type { AbstractMod, Buff, BuffSource, DmgType, HpType, Skill, SkillReplac
 import {
     ADDITIONAL_DAMAGE_ELEMENT_KEYS,
     ADDITIONAL_DAMAGE_KEYS,
+    ALL_ELEMENT_WEAKNESS_KEY,
     additionalDamageDotElementCount,
     CHASE_TYPE_COUNT_KEY,
     countAdditionalDamageTypes,
+    ELEMENT_WEAKNESS_KEYS,
     finalizeAdditionalDamagePanel,
     foldChaseKeyForChar,
     LEGACY_ADDITIONAL_DAMAGE_KEY,
@@ -62,19 +64,6 @@ export function warnSkillReplacementConflict(sourceSkillId: number): void {
 export function resetSkillReplacementWarnings(): void {
     warnedSkillReplacementConflicts.clear()
 }
-
-/** 六元素弱点键：与敌人抗性同区加算，正值 = 受到该元素伤害提高，负值 = 受到该元素伤害降低 */
-export const ELEMENT_WEAKNESS_KEYS = ["火", "水", "雷", "风", "光", "暗"].map(element => `${element}属性弱点`) as [
-    "火属性弱点",
-    "水属性弱点",
-    "雷属性弱点",
-    "风属性弱点",
-    "光属性弱点",
-    "暗属性弱点",
-]
-
-/** 全属性弱点键：只作用于六元素分量，不含物理 */
-export const ALL_ELEMENT_WEAKNESS_KEY = "全属性弱点"
 
 export interface CharAttr {
     // 基础属性

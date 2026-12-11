@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde_json::{Map, Value};
 
-use crate::buff_level::SKILL_LEVEL_KEYS;
+use crate::const_tables::SKILL_LEVEL_KEYS;
 use crate::config::{AssistSettings, CharSettings, TranscendSide};
 use crate::models::{LeveledBuff, normalize_team_char_id};
 use crate::record::Record;
@@ -518,41 +518,6 @@ fn value_text(value: &TraceValue) -> String {
     }
 }
 
-/// 某侧溯源技能等级增量：求和生效效果里的数值技能等级键
-///（`self` / `all-teammates`，尊重 `requiresBuff`；3 溯 战技+2/被动+1、5 溯 终结技+2/被动+1 的属性键形态）。
-fn trace_skill_level_bonus(
-    tables: &BuildTables,
-    char_id: i64,
-    off: &HashSet<i64>,
-    buff_names: &HashSet<String>,
-) -> [f64; 3] {
-    let mut bonus = [0.0_f64; 3];
-    for effect in tables.trace_effects.get(&char_id).into_iter().flatten() {
-        let effect_grade = effect.grade as i64;
-        if off.contains(&effect_grade) {
-            continue;
-        }
-        if effect.target != "self" && effect.target != "all-teammates" {
-            continue;
-        }
-        if let Some(required) = &effect.requires_buff {
-            if !buff_names.contains(required) {
-                continue;
-            }
-        }
-        for (property, value) in &effect.attrs {
-            let TraceValue::Number(number) = value else {
-                continue;
-            };
-            let Some(index) = SKILL_LEVEL_KEYS.iter().position(|key| *key == property) else {
-                continue;
-            };
-            bonus[index] += number;
-        }
-    }
-    bonus
-}
-
 fn side_settings(
     settings: &CharSettings,
     side: TranscendSide,
@@ -869,20 +834,3 @@ pub fn apply_overrides(record: &Record, overrides: &[TraceOverride]) -> Record {
     Record::from_map(map)
 }
 
-/// 某侧溯源技能等级增量（供 `等级来源` 预解析复用）：求和生效效果里的数值技能等级键。
-pub fn resolve_trace_skill_level_bonus(
-    tables: &BuildTables,
-    settings: &CharSettings,
-    side: TranscendSide,
-    main_char_id: Option<i64>,
-) -> [f64; 3] {
-    let state = side_settings(settings, side, main_char_id);
-    let Some(char_id) = state.char_id else {
-        return [0.0; 3];
-    };
-    let (off, active) = resolve_off_roots(tables, state.char_id, state.off_roots.as_deref());
-    if !active {
-        return [0.0; 3];
-    }
-    trace_skill_level_bonus(tables, char_id, &off, &state.buff_names)
-}

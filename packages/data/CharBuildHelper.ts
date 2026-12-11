@@ -125,23 +125,6 @@ function createCarriedBuffs(
     })
 }
 
-/**
- * 已收集效果 BUFF 的三键技能等级增量：合成 BUFF 的数值即装备 / 溯源给出的加成，
- * 供 `等级来源` 预解析与引擎最终聚合保持同值。
- * @param effects 升华 + 溯源效果集
- * @returns 三键加成 `[E, Q, P]`
- */
-function collectEffectsSkillLevelAttrs(effects: TranscendEffects): CharSkillLevels {
-    const attrs: CharSkillLevels = [0, 0, 0]
-    for (const buff of effects.buffs) {
-        for (let index = 0; index < 3; index++) {
-            const value = buff.values[SKILL_LEVEL_ATTR_KEYS[index]]
-            if (typeof value === "number" && Number.isFinite(value)) attrs[index] += value
-        }
-    }
-    return attrs
-}
-
 /** 手动 BUFF 设置条目（名称 / 等级 / 覆盖率） */
 type SettingsBuffEntry = readonly [string, number, number?]
 
@@ -263,18 +246,6 @@ export function createCharBuildFromSettings(
     // 防御性归一化：调用方可能绕过 normalizeCharSettings 直接传老格式数字；
     // 引擎只收基础等级，三键加成随 `transcendEffects.buffs` 注入后由 CharBuild 二次解析
     const baseSkillLevel = normalizeCharSkillLevels(charSettings.charSkillLevel)
-    // 等级来源 BUFF：等级取来源侧（本侧技能或表达式引用的队友技能）的有效等级；数值仍由表达式按技能等级求值。
-    // 预解析 = 本侧升华 / 溯源效果 BUFF + 手动 / 自定义 BUFF 的静态三键
-    const resolveBuffLevel = createBuffLevelResolver(
-        charSettings,
-        teamRole ?? "main",
-        charId,
-        resolveEffectiveSkillLevels(
-            baseSkillLevel,
-            collectEffectsSkillLevelAttrs(transcendEffects),
-            collectSettingsBuffSkillLevelAttrs(charSettings.buffs, charSettings.customBuff)
-        )
-    )
     // 队内角色 id（含本侧与三侧上下文）：固定键 `*溯` 双计防护的持有者判定
     const traceOwnerIds = [charId, ...resolvedTeamSides.map(context => context.charId)]
     // 手动 BUFF 先按配置构造，再应用溯源规则的同名覆盖（名称 / 身份 / 等级不变，只改字段）
@@ -288,7 +259,7 @@ export function createCharBuildFromSettings(
                 const data = buffMap.get(name)
                 return !data || !isAutoProvidedBuff(data)
             })
-            .map(v => createBuffOrSkip(v[0], v[1], charSettings.customBuff, v[2], resolveBuffLevel))
+            .map(v => createBuffOrSkip(v[0], v[1], charSettings.customBuff, v[2]))
             .filter((b): b is LeveledBuff => b !== undefined),
         transcendEffects.buffOverrides
     )
@@ -455,16 +426,8 @@ export function createCustomBuff(customBuff: [string, number][], level?: number,
  * @param coverage 覆盖率（0-1，默认1表示100%）
  * @returns BUFF 实例
  */
-export function createBuffFromSettings(
-    name: string,
-    level: number,
-    customBuff: [string, number][],
-    coverage = 1,
-    resolveLevel?: (buff: LeveledBuff) => number | undefined
-) {
+export function createBuffFromSettings(name: string, level: number, customBuff: [string, number][], coverage = 1) {
     const buff = name === "自定义BUFF" ? createCustomBuff(customBuff, level, coverage) : LeveledBuffHelper.fromName(name, level)
-    const resolvedLevel = resolveLevel?.(buff)
-    if (resolvedLevel !== undefined) buff.等级 = resolvedLevel
     if (coverage !== 1) {
         buff.coverage = coverage
     }
@@ -477,15 +440,9 @@ export function createBuffFromSettings(
  * 静态表派生的选择器与测试用严格版本。
  * @returns BUFF 实例；静态表不存在时 undefined
  */
-export function createBuffOrSkip(
-    name: string,
-    level: number,
-    customBuff: [string, number][],
-    coverage = 1,
-    resolveLevel?: (buff: LeveledBuff) => number | undefined
-) {
+export function createBuffOrSkip(name: string, level: number, customBuff: [string, number][], coverage = 1) {
     if (name !== "自定义BUFF" && !buffMap.has(name)) return undefined
-    return createBuffFromSettings(name, level, customBuff, coverage, resolveLevel)
+    return createBuffFromSettings(name, level, customBuff, coverage)
 }
 
 /** 技能等级来源 → `[E, Q, 被动]` 下标 */
@@ -509,7 +466,7 @@ function matchCharacterSkillIndex(charId: number | undefined, namespace: string)
 /**
  * 解析某构筑位的有效技能等级：基础等级 + 该侧装备三键 attrs + 该侧溯源预解析（3/5 溯 +2/+1）
  * + 该侧手动 / 自定义 BUFF 的静态三键，钳制 1-30。
- * 只读设置与 attrs（不构建 BUFF、不走引擎通道），供 `等级来源` 与跨侧引用预解析。
+ * 只读设置与 attrs（不构建 BUFF、不走引擎通道），供页面展示有效技能等级与来源侧判定。
  * 边界：条件 BUFF（`技能` / `tag` 限定）不计；字符串表达式三键不驱动等级；
  * 引擎按已装配 MOD 跳过的 `禁用` BUFF 与 MOD / 武器效果层表达式三键不在预解析建模（现有数据无此条目）。
  * @param settings 角色配置（主控完整配置；协战位读 `assistN`）
@@ -593,14 +550,15 @@ function resolveBuffSkillSourceSide(
 }
 
 /**
- * 解析 `等级来源` BUFF 的有效等级；表达式引用了其他构筑位的技能时取来源侧等级。
+ * 解析 `等级来源` BUFF 的技能等级（展示用）；表达式引用了其他构筑位的技能时取来源侧等级。
+ * 只用于前端展示 `(Lv.技能等级 来源)`，不改写 BUFF 自身等级（等级是真实层数）。
  * @param buff BUFF 数据（需带 `等级来源`）
  * @param settings 主控完整配置
  * @param ownerSide 持有该 BUFF 的构筑位
  * @param ownerCharId 持有侧角色 id
  * @param ownerLevels 持有侧有效技能等级
- * @param cache 跨侧技能等级缓存（同一次构筑构造内复用）
- * @returns 有效等级；无 `等级来源` 时 undefined
+ * @param cache 跨侧技能等级缓存（同一次展示构造内复用）
+ * @returns 有效技能等级；无 `等级来源` 时 undefined
  */
 export function resolveBuffSkillLevel(
     buff: Pick<Buff, "等级来源" | "attr">,
@@ -625,12 +583,12 @@ export function resolveBuffSkillLevel(
 }
 
 /**
- * 构造单次构筑装配用的等级解析器：`等级来源` BUFF 的等级取来源侧有效技能等级。
+ * 构造展示用的等级解析器：`等级来源` BUFF 显示来源侧有效技能等级。
  * @param settings 主控完整配置
  * @param side 构筑位
  * @param charId 该侧角色 id
  * @param ownerLevels 该侧有效技能等级
- * @returns BUFF → 有效等级（非等级来源返回 undefined）
+ * @returns BUFF → 有效技能等级（非等级来源返回 undefined）
  */
 export function createBuffLevelResolver(
     settings: CharBuildSettingsInput,
@@ -779,7 +737,6 @@ export function resolveSelectedManualBuffs(settings: CharSettings, charId: numbe
     const ownerIds = [charId, normalizeTeamCharId(settings.team1), normalizeTeamCharId(settings.team2)].filter(
         (id): id is number => typeof id === "number" && id > 0
     )
-    const resolver = createBuffLevelResolver(settings, "main", charId, resolveSideEffectiveSkillLevels(settings, "main", charId))
     return applyTraceBuffOverrides(
         settings.buffs
             .filter(([name]) => !isTeamLegacyTraceBuff(name, ownerIds))
@@ -787,7 +744,7 @@ export function resolveSelectedManualBuffs(settings: CharSettings, charId: numbe
                 const data = buffMap.get(name)
                 return !data || !isAutoProvidedBuff(data)
             })
-            .map(entry => createBuffOrSkip(entry[0], entry[1], settings.customBuff, entry[2], resolver))
+            .map(entry => createBuffOrSkip(entry[0], entry[1], settings.customBuff, entry[2]))
             .filter((buff): buff is LeveledBuff => buff !== undefined),
         buffOverrides
     )

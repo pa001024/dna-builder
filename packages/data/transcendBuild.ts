@@ -413,7 +413,8 @@ function normalizeBuffList(value: unknown): [string, number, number?][] {
         if (!name) continue
         const rawLevel = Math.round(Number(item[1]))
         if (!Number.isFinite(rawLevel) || rawLevel <= 0) continue
-        const maxLevel = Math.max(1, Math.round(buffMap.get(name)?.mx || rawLevel))
+        // 非叠层 BUFF（无 mx）等级恒 1：存档里的镜像遗留等级无意义，与实例钳制口径一致
+        const maxLevel = Math.max(1, Math.round(buffMap.get(name)?.mx || 1))
         const level = Math.max(1, Math.min(maxLevel, rawLevel))
         const rawCoverage = Number(item[2])
         if (!Number.isFinite(rawCoverage) || rawCoverage >= 1) {

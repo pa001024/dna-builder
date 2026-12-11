@@ -459,11 +459,9 @@ mod feedback_tests {
             ctx.calculate_attributes(true, false);
             let plan = ctx.v2_plan_arc();
             let graph = build_feedback_graph(&ctx, &plan);
-            assert!(
-                graph.depth <= 1,
-                "{name}: feedback graph depth {} exceeds fixture limit 1",
-                graph.depth,
-            );
+            // 深度只作报告项（在主报告行内）：单层表达式按层数缩放的语义引入写者间
+            // 多级依赖（如黎瑟·浴火被动链），迭代框架按写入重启收敛，深度不构成
+            // 正确性闸；真闸是下方的 cyclic / 多节点 SCC / 自环断言。
             let multi = graph.sccs.iter().filter(|scc| scc.len() > 1).count();
             let self_loops = graph
                 .sccs

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it } from "vitest"
 import {
     affixes,
     createDefaultCharSettings,
@@ -15,9 +15,10 @@ import {
     getAffixRankValueText,
     planAffixRankRows,
 } from "./affix-income-rank"
+import { installWasmFetchStub } from "./income-test-harness"
 
 /**
- * 词缀收益排行：池收集 / 行集合 / 勾选形态 + BUFF 载荷真实求值（vitest 无 wasm → TS 回退）。
+ * 词缀收益排行：池收集 / 行集合 / 勾选形态 + BUFF 载荷真实求值（真实 wasm，fetch 桩喂仓库字节）。
  * 数据口径：槽型 3 基础词缀 101、淬炼池 [201,203,205]；词缀 1001 randomSlotTypes [3,4,6,7]、
  * 1006 与 1007 互斥；全部 Plan 2/3 词缀同时携带太古 / 最终精锻公式。
  */
@@ -183,7 +184,10 @@ describe("getAffixRankForm / getAffixRankValueText：勾选形态", () => {
     })
 })
 
-describe("computeAffixIncomes：BUFF 载荷真实求值（TS 回退端到端）", () => {
+describe("computeAffixIncomes：BUFF 载荷真实求值（真实 wasm 端到端）", () => {
+    beforeAll(() => {
+        installWasmFetchStub()
+    })
     it("攻击词缀收益为正，勾选形态单调不减且太古 + 终锻叠加最高", async () => {
         const result = await computeAffixIncomes(incomeRequest(1001, ["base", "masterwork", "ancient", "final", "all"]))
         expect(result.error).toBeUndefined()

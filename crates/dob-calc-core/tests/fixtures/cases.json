@@ -5747,7 +5747,7 @@
                 "行为": "被动效果(420191)(BP_Common_PhantomPassive)"
             }
         ],
-        "745c5a476f36": [
+        "1079c77e72e3": [
             {
                 "data": {
                     "名称": "连击蓄力攻击加成",
@@ -5783,7 +5783,6 @@
                     "名称": "菲娜Q",
                     "条件": { "角色": 1801, "队友": "all" },
                     "描述": "额外附加水、火、雷、风追加伤害",
-                    "mx": 30,
                     "等级来源": "Q",
                     "attr": {
                         "水属性追伤": "下午茶开始了::追加伤害倍率",
@@ -5792,7 +5791,7 @@
                         "风属性追伤": "下午茶开始了::追加伤害倍率"
                     }
                 },
-                "level": 12
+                "level": 1
             },
             { "data": { "名称": "自定义BUFF", "描述": "自行填写", "attr": { "近战触发": 2.32, "近战范围": 4.8 } }, "level": 1 },
             {
@@ -5812,10 +5811,9 @@
                     "条件": { "角色": 2401, "队友": "all" },
                     "描述": "技能威力提高。数值为[扶疏]技能威力的一定比例，上限120%。",
                     "等级来源": "Q",
-                    "mx": 30,
                     "attr": { "技能威力": "min(扶疏::技能威力 * 形与神俱::[九针治未]技能威力提高, 形与神俱::[九针治未]技能威力提高上限)" }
                 },
-                "level": 12
+                "level": 1
             },
             {
                 "data": {
@@ -5823,11 +5821,10 @@
                     "名称": "扶疏被动",
                     "条件": { "角色": 2401, "队友": "all" },
                     "描述": "自身及附近队友释放战技和终结技后，获得1层技能速度提高效果，最多叠加2层，叠加时刷新剩余时间。",
-                    "mx": 30,
                     "等级来源": "P",
                     "attr": { "技能速度": "神归心舍::每层技能速度提高 * 2" }
                 },
-                "level": 12
+                "level": 1
             },
             {
                 "data": {
@@ -5835,11 +5832,10 @@
                     "名称": "扶疏被动(4溯)",
                     "条件": { "角色": 2401, "队友": "all" },
                     "描述": "[神归心舍]最多叠加层数提高至3层，且每层获得昂扬提高12%。",
-                    "mx": 30,
                     "等级来源": "P",
                     "attr": { "技能速度": "神归心舍::每层技能速度提高", "昂扬": [0.36] }
                 },
-                "level": 12
+                "level": 1
             },
             {
                 "data": {
@@ -6017,7 +6013,7 @@
                 "data": {
                     "id": 10399,
                     "名称": "权火将熄5熔",
-                    "条件": { "武器": 10399, "精炼": 5 },
+                    "条件": { "武器": 10399 },
                     "描述": "处于[烈火焚身]效果时，自身近战同律武器的暴击率、暴击伤害、触发概率获得提升。数值为权火将熄对应属性的25.0%。",
                     "code": "if(skillWeaponAttr){skillWeaponAttr.暴击+=meleeWeapon.基础暴击*0.25*(1+meleeMods.暴击||0);skillWeaponAttr.暴伤+=meleeWeapon.基础暴伤*0.25*(1+meleeMods.暴伤||0);skillWeaponAttr.触发+=meleeWeapon.基础触发*0.25*(1+meleeMods.触发||0)}",
                     "source": { "kind": "weapon", "id": 10399, "ownerSide": "main", "stackKey": "carry:main:weapon:10399:权火将熄5熔" }
@@ -6766,7 +6762,7 @@
         "e5556407c914": { "value": 0, "snapshot": { "$ref": "76afd37df321" }, "attributes": { "$ref": "3802a9b30567" } },
         "bbc3a7b75d88": { "value": 930.9662790697674, "snapshot": { "$ref": "76afd37df321" }, "attributes": { "$ref": "3802a9b30567" } },
         "28fb273fa151": { "value": 12765.037232093022, "snapshot": { "$ref": "76afd37df321" }, "attributes": { "$ref": "3802a9b30567" } },
-        "ad42fc92e180": {
+        "500c8c1f6a3d": {
             "char": { "$ref": "628bd7bb1277" },
             "baseSkillLevel": [10, 10, 10],
             "hpPercent": 1,
@@ -6794,7 +6790,7 @@
             "meleeMods": { "$ref": "5dfd12ef3c4a" },
             "rangedMods": { "$ref": "118e542cd796" },
             "skillMods": { "$ref": "5bf22ebe5968" },
-            "buffs": { "$ref": "745c5a476f36" },
+            "buffs": { "$ref": "1079c77e72e3" },
             "melee": { "$ref": "614d519e73bd" },
             "ranged": { "$ref": "c55a0ca3eb9c" },
             "baseName": "萨麦尔",
@@ -6823,7 +6819,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/dot.test.ts",
                 "caseName": "技能触发默认0",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "snapshot+triple+dot"
             },
             "request": {
@@ -6839,7 +6835,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/dot.test.ts",
                 "caseName": "充盈巧力紫41317技能触发0.54",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "snapshot+triple+dot"
             },
             "request": {
@@ -7020,7 +7016,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/dot.test.ts",
                 "caseName": "充盈巧力金51317技能触发1",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "snapshot+triple+dot"
             },
             "request": {
@@ -7041,7 +7037,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/dot.test.ts",
                 "caseName": "满触发上限2.5",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "snapshot+triple+dot"
             },
             "request": {
@@ -7130,7 +7126,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/dot.test.ts",
                 "caseName": "触发溢出250按100",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "snapshot+triple+dot"
             },
             "request": {
@@ -7359,7 +7355,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/dot.test.ts",
                 "caseName": "武器触发0隐藏",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "snapshot+triple+dot"
             },
             "request": {
@@ -7515,7 +7511,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/dot.test.ts",
                 "caseName": "输入频率99受上限约束",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "snapshot+triple+dot"
             },
             "request": {
@@ -7692,7 +7688,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/dot.test.ts",
                 "caseName": "菲娜Q非光暗n4",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "snapshot+triple+dot"
             },
             "request": {
@@ -8118,7 +8114,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/dot.test.ts",
                 "caseName": "负抗-4反转0.5",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "snapshot+triple+dot"
             },
             "request": {
@@ -8229,7 +8225,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/dot.test.ts",
                 "caseName": "正抗0.5反转",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "snapshot+triple+dot"
             },
             "request": {
@@ -8340,7 +8336,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/dot.test.ts",
                 "caseName": "伤害公式全量",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "snapshot+triple+dot"
             },
             "request": {
@@ -8430,7 +8426,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/dot.test.ts",
                 "caseName": "melee命名空间",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "snapshot+triple+dot"
             },
             "request": {
@@ -8453,7 +8449,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/EffectLv.test.ts",
                 "caseName": "8用例纯函数值+2构筑",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "pure-values"
             },
             "request": {
@@ -8757,7 +8753,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "testAttrs基线dump",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "testAttrs"
             },
             "request": { "charId": 4101, "settings": { "note": "beforeEach构筑的calculateWeaponAttributes输出" } },
@@ -8767,7 +8763,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "数字节点",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "100" } },
@@ -8777,7 +8773,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "负数",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "-50" } },
@@ -8787,7 +8783,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "加法",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "10 + 20" } },
@@ -8797,7 +8793,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "减法",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "10 - 4" } },
@@ -8807,7 +8803,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "乘法",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "6 * 7" } },
@@ -8817,7 +8813,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "除法",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "20 / 4" } },
@@ -8827,7 +8823,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "取模",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "10 % 3" } },
@@ -8837,7 +8833,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "整数除法",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "7 // 2" } },
@@ -8847,7 +8843,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "除零",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "1 / 0" } },
@@ -8857,7 +8853,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "复杂表达式",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "(10 + 4) * 2 - 6 / 3" } },
@@ -8867,7 +8863,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "min函数",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "min(3, 7)" } },
@@ -8877,7 +8873,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "max函数",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "max(3, 7)" } },
@@ -8887,7 +8883,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "floor函数",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "floor(3.7)" } },
@@ -8897,7 +8893,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "ceil函数",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "ceil(3.2)" } },
@@ -8907,7 +8903,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "or函数",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "or(0, 5)" } },
@@ -8917,7 +8913,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "攻击属性",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "[攻击]" } },
@@ -8927,7 +8923,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "生命属性",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "[生命]" } },
@@ -8937,7 +8933,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "增伤属性",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "[增伤]" } },
@@ -8947,7 +8943,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "成员访问",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "[攻击].暴击" } },
@@ -8957,7 +8953,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "伤害目标",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "伤害" } },
@@ -8967,7 +8963,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "DPS宏",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "DPS" } },
@@ -8977,7 +8973,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/evaluateAST.test.ts",
                 "caseName": "循环引用",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "10 + [循环]" } },
@@ -8987,7 +8983,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/leveled.test.ts",
                 "caseName": "等级公式/取档/钳制锚点",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "leveled-values"
             },
             "request": {
@@ -9064,7 +9060,7 @@
                 "减伤单元素0": 0.5,
                 "减伤单元素满": 0.5,
                 "不存在MOD抛错": true,
-                "法露茜Q默认等级": 30,
+                "法露茜Q默认等级": 1,
                 "武器基础攻击": 225.94,
                 "武器精炼上限": 5,
                 "武器1级下限": 1,
@@ -9081,7 +9077,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/CharBuildModEquip.test.ts",
                 "caseName": "互斥/占用/槽位口径+构筑三件套",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "modequip+triple"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "伤害" } },
@@ -9210,7 +9206,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/petTrait.test.ts",
                 "caseName": "目录/归一/CD/BUFF/覆盖率+构筑三件套",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "pet+triple"
             },
             "request": { "charId": 4101, "settings": { "$ref": "b12e09f8ebaa" } },
@@ -9525,7 +9521,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/timeline.test.ts",
                 "caseName": "多事件累计",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "timeline+triple"
             },
             "request": { "charId": 2101, "settings": { "targetFunction": "伤害", "timelineDPS": false } },
@@ -9915,7 +9911,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/timeline.test.ts",
                 "caseName": "普通技能多事件线性累加",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "timeline+triple"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "伤害", "timelineDPS": false } },
@@ -9925,7 +9921,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/timeline.test.ts",
                 "caseName": "时间线BUFF附加",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "timeline+triple"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "伤害", "timelineDPS": false } },
@@ -9935,7 +9931,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/timeline.test.ts",
                 "caseName": "DPS折算",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "timeline+triple"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "伤害", "timelineDPS": true } },
@@ -9950,7 +9946,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/timeline.test.ts",
                 "caseName": "总时长0",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "timeline+triple"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "伤害", "timelineDPS": true } },
@@ -9960,7 +9956,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/weapon-income.test.ts",
                 "caseName": "7用例收益锚点",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "income+triple"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "伤害" } },
@@ -10144,12 +10140,12 @@
             "meta": {
                 "sourceFile": "packages/data/tests/CharBuild.test.ts",
                 "caseName": "固定值点（面板/宏/三件套）",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "fixed+triple"
             },
             "request": { "charId": 1501, "settings": { "targetFunction": "[若华纯蓄]DPS" } },
             "expected": {
-                "snapshot": { "$ref": "ad42fc92e180" },
+                "snapshot": { "$ref": "500c8c1f6a3d" },
                 "calculate": 2683281179.370173,
                 "attributes": { "$ref": "48ceb6a8f534" },
                 "weapon": {
@@ -10193,7 +10189,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/fixtures/shardBuild1.ts",
                 "caseName": "shardBuild1端到端黄金构筑",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "e2e"
             },
             "request": {
@@ -10294,7 +10290,7 @@
                 "originalSettings": { "$ref": "ee7fdc484bb7" }
             },
             "expected": {
-                "snapshot": { "$ref": "ad42fc92e180" },
+                "snapshot": { "$ref": "500c8c1f6a3d" },
                 "calculate": 2683281179.370173,
                 "attributes": { "$ref": "48ceb6a8f534" },
                 "weapon": {
@@ -10521,7 +10517,7 @@
             "meta": {
                 "sourceFile": "packages/data/tests/effect-code.test.ts",
                 "caseName": "code开/关差值",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "code-diff"
             },
             "request": { "charId": 4101, "settings": { "targetFunction": "伤害" } },
@@ -10648,7 +10644,7 @@
             "meta": {
                 "sourceFile": "_check/fixtures/fixture_shardBuild1.json",
                 "caseName": "dob-app第二语料·莉兹贝尔同律纯蓄",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "dobapp-import"
             },
             "request": {
@@ -10889,7 +10885,6 @@
                                 "名称": "菲娜Q",
                                 "条件": { "角色": 1801, "队友": "all" },
                                 "描述": "额外附加水、火、雷、风追加伤害",
-                                "mx": 30,
                                 "等级来源": "Q",
                                 "attr": {
                                     "水属性追伤": "下午茶开始了::追加伤害倍率",
@@ -10898,7 +10893,7 @@
                                     "风属性追伤": "下午茶开始了::追加伤害倍率"
                                 }
                             },
-                            "level": 12
+                            "level": 1
                         },
                         { "data": { "名称": "自定义BUFF", "描述": "自行填写", "attr": { "近战触发": 2.32, "近战范围": 4.8 } }, "level": 1 },
                         {
@@ -10918,12 +10913,11 @@
                                 "条件": { "角色": 2401, "队友": "all" },
                                 "描述": "技能威力提高。数值为[扶疏]技能威力的一定比例，上限120%。",
                                 "等级来源": "Q",
-                                "mx": 30,
                                 "attr": {
                                     "技能威力": "min(扶疏::技能威力 * 形与神俱::[九针治未]技能威力提高, 形与神俱::[九针治未]技能威力提高上限)"
                                 }
                             },
-                            "level": 12
+                            "level": 1
                         },
                         {
                             "data": {
@@ -10931,11 +10925,10 @@
                                 "名称": "扶疏被动",
                                 "条件": { "角色": 2401, "队友": "all" },
                                 "描述": "自身及附近队友释放战技和终结技后，获得1层技能速度提高效果，最多叠加2层，叠加时刷新剩余时间。",
-                                "mx": 30,
                                 "等级来源": "P",
                                 "attr": { "技能速度": "神归心舍::每层技能速度提高 * 2" }
                             },
-                            "level": 12
+                            "level": 1
                         },
                         {
                             "data": {
@@ -10943,11 +10936,10 @@
                                 "名称": "扶疏被动(4溯)",
                                 "条件": { "角色": 2401, "队友": "all" },
                                 "描述": "[神归心舍]最多叠加层数提高至3层，且每层获得昂扬提高12%。",
-                                "mx": 30,
                                 "等级来源": "P",
                                 "attr": { "技能速度": "神归心舍::每层技能速度提高", "昂扬": [0.36] }
                             },
-                            "level": 12
+                            "level": 1
                         },
                         {
                             "data": {
@@ -11140,7 +11132,7 @@
                             "data": {
                                 "id": 10399,
                                 "名称": "权火将熄5熔",
-                                "条件": { "武器": 10399, "精炼": 5 },
+                                "条件": { "武器": 10399 },
                                 "描述": "处于[烈火焚身]效果时，自身近战同律武器的暴击率、暴击伤害、触发概率获得提升。数值为权火将熄对应属性的25.0%。",
                                 "code": "if(skillWeaponAttr){skillWeaponAttr.暴击+=meleeWeapon.基础暴击*0.25*(1+meleeMods.暴击||0);skillWeaponAttr.暴伤+=meleeWeapon.基础暴伤*0.25*(1+meleeMods.暴伤||0);skillWeaponAttr.触发+=meleeWeapon.基础触发*0.25*(1+meleeMods.触发||0)}",
                                 "source": {
@@ -11181,7 +11173,7 @@
             "meta": {
                 "sourceFile": "_check/fixtures/fixture_vy.json",
                 "caseName": "dob-app第二语料·薇召唤体系",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "dobapp-import"
             },
             "request": {
@@ -12094,12 +12086,11 @@
                                 "条件": { "角色": 2401, "队友": "all" },
                                 "描述": "技能威力提高。数值为[扶疏]技能威力的一定比例，上限120%。",
                                 "等级来源": "Q",
-                                "mx": 30,
                                 "attr": {
                                     "技能威力": "min(扶疏::技能威力 * 形与神俱::[九针治未]技能威力提高, 形与神俱::[九针治未]技能威力提高上限)"
                                 }
                             },
-                            "level": 12
+                            "level": 1
                         },
                         {
                             "data": {
@@ -12107,11 +12098,10 @@
                                 "名称": "扶疏被动",
                                 "条件": { "角色": 2401, "队友": "all" },
                                 "描述": "自身及附近队友释放战技和终结技后，获得1层技能速度提高效果，最多叠加2层，叠加时刷新剩余时间。",
-                                "mx": 30,
                                 "等级来源": "P",
                                 "attr": { "技能速度": "神归心舍::每层技能速度提高 * 2" }
                             },
-                            "level": 12
+                            "level": 1
                         },
                         {
                             "data": {
@@ -12119,7 +12109,6 @@
                                 "名称": "主角-水Q",
                                 "条件": { "角色": 2201, "队友": "all" },
                                 "描述": "自身和队友获得技能效益提高。\n[战斗号令]状态下每召唤1个[召唤物·战旗]，为所有友方召唤物附加1层伤害提升和攻击速度提高效果。最多叠加24层。",
-                                "mx": 30,
                                 "等级来源": "Q",
                                 "attr": {
                                     "技能效益": "军团战阵::[战斗号令]技能效益提高",
@@ -12127,7 +12116,7 @@
                                     "召唤物攻击速度": "军团战阵::召唤物攻击速度提高 * 24"
                                 }
                             },
-                            "level": 12
+                            "level": 1
                         },
                         {
                             "data": {
@@ -12135,11 +12124,10 @@
                                 "名称": "主角-水被动",
                                 "条件": { "角色": 2201, "队友": "all" },
                                 "描述": "自身技能和[召唤物·战旗]对敌人造成伤害时，对目标施加1层[战栗]。最多叠加3层。",
-                                "mx": 30,
                                 "等级来源": "P",
                                 "attr": { "水属性增伤": "苍白挽歌::受到水属性伤害提升 * 3" }
                             },
-                            "level": 12
+                            "level": 1
                         },
                         {
                             "data": {
@@ -12208,7 +12196,7 @@
                             "data": {
                                 "id": 10299,
                                 "名称": "无止无休5熔",
-                                "条件": { "武器": 10299, "精炼": 5 },
+                                "条件": { "武器": 10299 },
                                 "描述": "[降灵]最多叠加层数提高至30.0层，每层[降灵]使自身召唤召唤物时，召唤物属性继承比例提高0.25%。",
                                 "mx": 30,
                                 "attr": { "召唤物属性继承比例": 0.0025 },
@@ -12415,7 +12403,7 @@
             "meta": {
                 "sourceFile": "_check/fixtures/fixture_lieseBathfire1.json",
                 "caseName": "dob-app第二语料·黎瑟浴火",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "dobapp-import"
             },
             "request": {
@@ -13336,12 +13324,11 @@
                                 "条件": { "角色": 2401, "队友": "all" },
                                 "描述": "技能威力提高。数值为[扶疏]技能威力的一定比例，上限120%。",
                                 "等级来源": "Q",
-                                "mx": 30,
                                 "attr": {
                                     "技能威力": "min(扶疏::技能威力 * 形与神俱::[九针治未]技能威力提高, 形与神俱::[九针治未]技能威力提高上限)"
                                 }
                             },
-                            "level": 12
+                            "level": 1
                         },
                         {
                             "data": {
@@ -13349,11 +13336,10 @@
                                 "名称": "扶疏被动",
                                 "条件": { "角色": 2401, "队友": "all" },
                                 "描述": "自身及附近队友释放战技和终结技后，获得1层技能速度提高效果，最多叠加2层，叠加时刷新剩余时间。",
-                                "mx": 30,
                                 "等级来源": "P",
                                 "attr": { "技能速度": "神归心舍::每层技能速度提高 * 2" }
                             },
-                            "level": 12
+                            "level": 1
                         },
                         {
                             "data": {
@@ -13361,11 +13347,10 @@
                                 "名称": "扶疏被动(4溯)",
                                 "条件": { "角色": 2401, "队友": "all" },
                                 "描述": "[神归心舍]最多叠加层数提高至3层，且每层获得昂扬提高12%。",
-                                "mx": 30,
                                 "等级来源": "P",
                                 "attr": { "技能速度": "神归心舍::每层技能速度提高", "昂扬": [0.36] }
                             },
-                            "level": 12
+                            "level": 1
                         },
                         {
                             "data": {
@@ -13385,7 +13370,8 @@
                                 "条件": { "角色": 4103 },
                                 "描述": "使用[强化狙击子弹]造成伤害时，消耗1层[雷属性紊乱]并获得1层[电流掌握]，最多叠加6层，每层技能伤害提高。",
                                 "mx": 6,
-                                "attr": { "技能伤害": 0.184 }
+                                "等级来源": "P",
+                                "attr": { "技能伤害": "电能协同::[电流掌握]技能伤害提高" }
                             },
                             "level": 6
                         },
@@ -13405,7 +13391,6 @@
                                 "名称": "菲娜Q",
                                 "条件": { "角色": 1801, "队友": "all" },
                                 "描述": "额外附加水、火、雷、风追加伤害",
-                                "mx": 30,
                                 "等级来源": "Q",
                                 "attr": {
                                     "水属性追伤": "下午茶开始了::追加伤害倍率",
@@ -13414,7 +13399,7 @@
                                     "风属性追伤": "下午茶开始了::追加伤害倍率"
                                 }
                             },
-                            "level": 12
+                            "level": 1
                         },
                         {
                             "data": {
@@ -13494,7 +13479,7 @@
                             "data": {
                                 "id": 10199,
                                 "名称": "无解谜题5熔",
-                                "条件": { "武器": 10199, "精炼": 5 },
+                                "条件": { "武器": 10199 },
                                 "描述": "[求索]满层时额外获得效果：技能伤害触发时，对目标半径3.0米内的敌人造成3500.0%灾厄伤害，视为技能伤害，该伤害基于角色技能速度提高，提高倍率为[技能速度属性值-100%]，每1.0秒最多触发1次。",
                                 "技能": "求索",
                                 "attr": { "技能倍率乘数": "技能速度-1" },
@@ -13726,7 +13711,7 @@
             "meta": {
                 "sourceFile": "_check/fixtures/fixture_OkdnBN3OlC.json",
                 "caseName": "dob-app第二语料·蓄势待发",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "dobapp-import"
             },
             "request": {
@@ -14670,12 +14655,11 @@
                                 "条件": { "角色": 2401, "队友": "all" },
                                 "描述": "技能威力提高。数值为[扶疏]技能威力的一定比例，上限120%。",
                                 "等级来源": "Q",
-                                "mx": 30,
                                 "attr": {
                                     "技能威力": "min(扶疏::技能威力 * 形与神俱::[九针治未]技能威力提高, 形与神俱::[九针治未]技能威力提高上限)"
                                 }
                             },
-                            "level": 12
+                            "level": 1
                         },
                         {
                             "data": {
@@ -14683,11 +14667,10 @@
                                 "名称": "扶疏被动",
                                 "条件": { "角色": 2401, "队友": "all" },
                                 "描述": "自身及附近队友释放战技和终结技后，获得1层技能速度提高效果，最多叠加2层，叠加时刷新剩余时间。",
-                                "mx": 30,
                                 "等级来源": "P",
                                 "attr": { "技能速度": "神归心舍::每层技能速度提高 * 2" }
                             },
-                            "level": 12
+                            "level": 1
                         },
                         {
                             "data": {
@@ -14695,11 +14678,10 @@
                                 "名称": "扶疏被动(4溯)",
                                 "条件": { "角色": 2401, "队友": "all" },
                                 "描述": "[神归心舍]最多叠加层数提高至3层，且每层获得昂扬提高12%。",
-                                "mx": 30,
                                 "等级来源": "P",
                                 "attr": { "技能速度": "神归心舍::每层技能速度提高", "昂扬": [0.36] }
                             },
-                            "level": 12
+                            "level": 1
                         },
                         {
                             "data": {
@@ -14717,7 +14699,6 @@
                                 "名称": "菲娜Q",
                                 "条件": { "角色": 1801, "队友": "all" },
                                 "描述": "额外附加水、火、雷、风追加伤害",
-                                "mx": 30,
                                 "等级来源": "Q",
                                 "attr": {
                                     "水属性追伤": "下午茶开始了::追加伤害倍率",
@@ -14726,7 +14707,7 @@
                                     "风属性追伤": "下午茶开始了::追加伤害倍率"
                                 }
                             },
-                            "level": 12
+                            "level": 1
                         },
                         {
                             "data": {
@@ -14795,7 +14776,7 @@
                             "data": {
                                 "id": 10299,
                                 "名称": "无止无休5熔",
-                                "条件": { "武器": 10299, "精炼": 5 },
+                                "条件": { "武器": 10299 },
                                 "描述": "[降灵]最多叠加层数提高至30.0层，每层[降灵]使自身召唤召唤物时，召唤物属性继承比例提高0.25%。",
                                 "mx": 30,
                                 "attr": { "召唤物属性继承比例": 0.0025 },
@@ -15027,7 +15008,7 @@
             "meta": {
                 "sourceFile": "crates/dob-calc-core/tests/parity_ordinary_prefix.rs",
                 "caseName": "贝蕾妮卡 普通前缀 / 同律面板",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "panels"
             },
             "cases": [
@@ -15370,7 +15351,7 @@
             "meta": {
                 "sourceFile": "crates/dob-calc-core/tests/parity_ordinary_prefix.rs",
                 "caseName": "赛琪 普通前缀 / 同律面板",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "panels"
             },
             "cases": [
@@ -15814,7 +15795,7 @@
             "meta": {
                 "sourceFile": "crates/dob-calc-core/tests/parity_ordinary_prefix.rs",
                 "caseName": "煜明 普通前缀 / 同律面板",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "panels"
             },
             "cases": [
@@ -16031,7 +16012,7 @@
             "meta": {
                 "sourceFile": "crates/dob-calc-core/tests/parity_ordinary_prefix.rs",
                 "caseName": "芙罗拉 普通前缀 / 同律面板",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "panels"
             },
             "cases": [
@@ -16345,7 +16326,7 @@
             "meta": {
                 "sourceFile": "crates/dob-calc-core/tests/parity_ordinary_prefix.rs",
                 "caseName": "刻舟 普通前缀 / 同律面板",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "panels"
             },
             "cases": [
@@ -16659,7 +16640,7 @@
             "meta": {
                 "sourceFile": "crates/dob-calc-core/tests/parity_ordinary_prefix.rs",
                 "caseName": "贝蕾妮卡 12 类普通 base（近战/远程）",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "panels"
             },
             "cases": [
@@ -17194,7 +17175,7 @@
             "meta": {
                 "sourceFile": "crates/dob-calc-core/tests/parity_ordinary_prefix.rs",
                 "caseName": "贝蕾妮卡 混合独立因子",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "panels"
             },
             "cases": [
@@ -17702,7 +17683,7 @@
             "meta": {
                 "sourceFile": "crates/dob-calc-core/tests/parity_ordinary_prefix.rs",
                 "caseName": "攻击细分普通键（4 类 × 增伤/独立增伤）",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "ast-vector"
             },
             "cases": [
@@ -19449,7 +19430,7 @@
             "meta": {
                 "sourceFile": "crates/dob-calc-core/tests/parity_ordinary_prefix.rs",
                 "caseName": "煜明 继承同律 code 面板读取",
-                "tsBaseline": "1.5.14",
+                "tsBaseline": "1.5.15",
                 "kind": "e2e"
             },
             "cases": [
@@ -19587,7 +19568,7 @@
                                         "条件": { "角色": 3101 },
                                         "描述": "增加一次技能威力独立乘区(上限250%)和同律攻击力",
                                         "技能": "裂伤",
-                                        "code": "独立增伤=(1+独立增伤)*(1+Math.min(2.5,技能威力))-1,攻击+=skillWeaponAttr.攻击"
+                                        "code": "独立增伤=(1+独立增伤)*(1+Math.min(2.5,技能威力))-1;if(skillWeaponAttr){攻击+=skillWeaponAttr.攻击}"
                                     },
                                     "level": 1
                                 }
@@ -19785,7 +19766,7 @@
                                         "条件": { "角色": 3101 },
                                         "描述": "增加一次技能威力独立乘区(上限250%)和同律攻击力",
                                         "技能": "裂伤",
-                                        "code": "独立增伤=(1+独立增伤)*(1+Math.min(2.5,技能威力))-1,攻击+=skillWeaponAttr.攻击"
+                                        "code": "独立增伤=(1+独立增伤)*(1+Math.min(2.5,技能威力))-1;if(skillWeaponAttr){攻击+=skillWeaponAttr.攻击}"
                                     },
                                     "level": 1
                                 }

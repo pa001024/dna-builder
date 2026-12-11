@@ -1,5 +1,5 @@
 import { postCalcRequestWithTimeout } from "@/utils/calc-worker"
-import type { AutoGearContext, TranscendGearGroupsPatch } from "./auto-gear"
+import type { AutoGearContext, TranscendGearGroupsPatch } from "./auto-gear-materialize"
 
 /**
  * 升华装备生成客户端：与自动配装 / 收益计算共用全局计算 worker

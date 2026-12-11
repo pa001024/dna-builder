@@ -1616,7 +1616,7 @@ fn insert_scaled_buff_value(
         return;
     };
     let mut current = (max_value / a) * (1.0 + (x - lx) / b) * ratio * coverage;
-    if property == "神智回复" {
+    if property == "神智回复" || property == "单次神智回复" {
         current = current.round();
     }
     props.insert(property, current);
@@ -1872,6 +1872,15 @@ impl LeveledBuff {
         self.skill.is_some() || !self.tag.is_empty()
     }
 
+    /// 表达式等级缩放因子：与静态数值同一等级公式（满级值 / a × (1 + (等级 - lx) / b) × ratio × coverage）。
+    /// 表达式按「单层值」书写，层数由 BUFF 等级控制。
+    pub fn level_scale(&self) -> f64 {
+        let a = self.a.unwrap_or(1.0);
+        let b = self.b.unwrap_or(1.0);
+        let lx = self.lx.unwrap_or(1.0);
+        ((1.0 + (self.level - lx) / b) / a) * self.ratio * self.coverage
+    }
+
     /// 按上下文刷新 `attr` 声明的属性。
     /// `evaluate` 由调用方注入求值函数（需要走完整构筑上下文，含临时属性与伤害字段）。
     /// 返回是否发生变更。
@@ -1883,12 +1892,16 @@ impl LeveledBuff {
             return false;
         }
         let mut changed = false;
+        let scale = self.level_scale();
         // 按下标遍历：每次只克隆当前 key + expression，避免整 Vec 克隆。
         for index in 0..self.attr_expressions.len() {
             let key = self.attr_expressions[index].0.clone();
             let expression = self.attr_expressions[index].1.clone();
             let raw = evaluate(&expression, attrs);
-            let value = if raw.is_finite() { raw } else { 0.0 } * self.coverage;
+            let mut value = if raw.is_finite() { raw } else { 0.0 } * scale;
+            if key == "神智回复" || key == "单次神智回复" {
+                value = value.round();
+            }
             if self.props.get(&key).copied() != Some(value) {
                 self.props.insert(key, value);
                 changed = true;

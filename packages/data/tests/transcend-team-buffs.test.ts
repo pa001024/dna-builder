@@ -412,24 +412,35 @@ describe("收益快照 suppress 透传到跨侧来源", () => {
         ])
     })
 
-    it("180102 all：跨侧副本同样按 suppress 去掉命中的属性键", () => {
-        const FEINA_ID = charMap.get("菲娜")!.id
-        const settings = enableGear(createTeamSettings(FEINA_ID), { mainGear: [equipped(5, 180102)] })
-        const teamSides = buildTranscendTeamSides(settings, FEINA_ID)
-        const collect = (suppress?: { affixId: number; attrs?: string[] }) =>
-            collectTranscendEffects(settings.transcend, "assist1", {
-                charId: ASSIST1_ID,
-                charElement: "光",
-                teamSides,
-                suppress,
-            })
+    it("all：跨侧副本同样按 suppress 去掉命中的属性键", () => {
+        withSyntheticAffixes(
+            [
+                {
+                    id: SYNTH_A,
+                    condition: { 队友: "all" },
+                    buff: { attr: { 水属性追伤: 0.2, 火属性追伤: 0.2, 雷属性追伤: 0.2, 风属性追伤: 0.2 } },
+                },
+            ],
+            tables => {
+                const settings = enableGear(createTeamSettings(), { mainGear: [equipped(1, SYNTH_A)] })
+                const teamSides = buildTranscendTeamSides(settings, MAIN_ID)
+                const collect = (suppress?: { affixId: number; attrs?: string[] }) =>
+                    collectTranscendEffects(settings.transcend, "assist1", {
+                        charId: ASSIST1_ID,
+                        charElement: "光",
+                        teamSides,
+                        tables,
+                        suppress,
+                    })
 
-        expect(collect().buffs[0].values).toEqual({ 水属性追伤: 0.2, 火属性追伤: 0.2, 雷属性追伤: 0.2, 风属性追伤: 0.2 })
-        expect(collect({ affixId: 180102, attrs: ["水属性追伤"] }).buffs[0].values).toEqual({
-            火属性追伤: 0.2,
-            雷属性追伤: 0.2,
-            风属性追伤: 0.2,
-        })
+                expect(collect().buffs[0].values).toEqual({ 水属性追伤: 0.2, 火属性追伤: 0.2, 雷属性追伤: 0.2, 风属性追伤: 0.2 })
+                expect(collect({ affixId: SYNTH_A, attrs: ["水属性追伤"] }).buffs[0].values).toEqual({
+                    火属性追伤: 0.2,
+                    雷属性追伤: 0.2,
+                    风属性追伤: 0.2,
+                })
+            }
+        )
     })
 })
 

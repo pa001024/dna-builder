@@ -1459,9 +1459,9 @@ describe("手动 BUFF", () => {
                 null,
             ],
         })
-        const faina = buffMap.get("菲娜Q")!
         expect(settings.buffs).toEqual([
-            ["菲娜Q", faina.mx],
+            // 非叠层 BUFF（无 mx）等级恒 1：存档遗留等级在归一化期被裁掉
+            ["菲娜Q", 1],
             // 后者覆盖前者，满覆盖回退成两元素
             ["助战50攻", 1],
         ])

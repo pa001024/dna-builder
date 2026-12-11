@@ -124,7 +124,7 @@ crates/               # Rust crates（buildhub-core 解释器+wasm ABI、buildhu
 8. **Use `bun -e "code"`** for inline code execution
 9. Sensitive operations, such as generating migrations via `bun run gen`, must be confirmed by the user.
 10. put all temporary files in `.tmp` directory
-11. **Don't touch git**: Never use git for test, like add, stash, commit, push, pull, merge, rebase, cherry-pick, etc.
+11. **Don't touch git**: 严禁对master分支做任何git 写操作 所有提交和回滚都必须用户授权, 如必须做stash checkout等失败隔离操作，需要单开worktree, 已在worktree开发feature分支时不受此规则影响
 12. 工作文档（任务书、调研报告、基准图等过程产物）放 `.docs/`（已被 gitignore，不入库）；`.agents/docs/` 只放稳定的项目文档
 13. JavaScript expression in vue template must be single line, may use `@vue/compiler-sfc` to check
 14. use `git bash` for windows prefer over `cmd` or `powershell` if possible, and use `rg`(ripgrep) for grep instead of `find` or `grep` if possible

@@ -1,26 +1,22 @@
-// worker realm 里必须显式加载 helper：它负责注册 CharBuild.createTeamResolver，
-// 否则 TS 回退路径重建出的构筑解析不了「角色名::属性」，跨角色表达式会静默算成 0。
-import "@/data/CharBuildHelper"
 import {
     type Buff,
     type CharSettings,
     charElementOfCharId,
     createAffixIncomeBuff,
-    LeveledBuff,
     normalizeCharSettings,
     ownerCharIdOf,
     type TranscendSlotGroup,
 } from "@/data"
-import { applyInventoryEffectLevels, runWasmIncome, WasmUnavailableError } from "@/data/CalcWasm"
+import { applyInventoryEffectLevels, runWasmIncome } from "@/data/CalcWasm"
 import type { CharBuildInvSnapshot } from "@/data/leveled/LeveledHelpers"
-import { evaluateIncomeSideTs, resolveIncomeSides } from "./income-core"
+import { resolveIncomeSides } from "./income-core"
 
 /**
  * 词缀收益的计算内核（worker 侧）：
  * 词缀先折算为合成 BUFF 载荷（`createAffixIncomeBuff`），基准 = 当前构筑参与侧合计，
  * 候选 = 同一构筑在持有侧追加该 BUFF——与 buff 收益完全同口径，不构造任何候选装备 / 槽位。
- * wasm 复用现有 buff 收益批量接口（`dobcc_income` 的 `buff_add` + 团队合计口径），
- * 模块不可用时整体回退 TS。
+ * wasm 复用现有 buff 收益批量接口（`dobcc_income` 的 `buff_add` + 团队合计口径）；
+ * TS 参考实现（oracle）在 `affix-income-oracle.ts`，只服务 parity 测试。
  */
 
 /** 词缀形态：roll 档位 + 精锻 / 太古 / 终锻 */
@@ -127,61 +123,11 @@ export async function evaluateAffixPlanWasm(plan: AffixIncomePlan, request: Affi
 }
 
 /**
- * TS 回退：持有侧构筑只装配一次，逐条目 `calcIncome` 探针并换算为参与侧合计。
- * 持有侧不在参与侧内时收益恒为 0（该侧不进入目标函数卡合计）。
- * @param plan 求值计划
- * @param request 原始请求（主控 id / 背包快照）
- * @returns 基准合计 + key → 相对收益 + 逐项失败
- */
-export function evaluateAffixPlanTs(plan: AffixIncomePlan, request: AffixIncomeComputeRequest): AffixIncomeComputeResult {
-    let baseTotal = 0
-    let ownerBuild: ReturnType<typeof evaluateIncomeSideTs>["build"]
-    let ownerBase: number | undefined
-    for (const side of plan.sides) {
-        const result = evaluateIncomeSideTs(plan.settings, side, request.charId, request.inv)
-        if (result.value === undefined || !result.build) {
-            return {
-                ...(plan.failures.length ? { failures: plan.failures } : {}),
-                error: result.error ?? "build-unavailable",
-                target: plan.target,
-            }
-        }
-        baseTotal += result.value
-        if (side === request.side) {
-            ownerBuild = result.build
-            ownerBase = result.value
-        }
-    }
-    const incomes: Record<string, number> = {}
-    const failures = [...plan.failures]
-    for (const item of plan.buffs) {
-        if (!ownerBuild || ownerBase === undefined) {
-            incomes[item.key] = 0
-            continue
-        }
-        try {
-            const gain = ownerBuild.calcIncome(new LeveledBuff(item.buff, 1), false, ownerBase)
-            const total = baseTotal - ownerBase + ownerBase * (1 + gain)
-            incomes[item.key] = Math.abs(baseTotal) < Number.EPSILON ? 0 : total / baseTotal - 1
-        } catch (cause) {
-            failures.push({ key: item.key, error: cause instanceof Error ? cause.message : String(cause) })
-        }
-    }
-    return { baseline: baseTotal, incomes, failures, target: plan.target }
-}
-
-/**
- * 计算词缀收益：wasm 引擎优先，模块不可用（且仅此时）整体回退 TS。
- * 执行错误原样上抛（不回退——Rust / TS 数值等价由 parity 测试保证）。
+ * 计算词缀收益（wasm）：执行错误原样上抛（不回退——Rust / TS 数值等价由 parity 测试保证）。
  * @param request 收益计算请求
  * @returns 基准合计 + key → 相对收益 + 逐项失败
  */
 export async function computeAffixIncomes(request: AffixIncomeComputeRequest): Promise<AffixIncomeComputeResult> {
     const plan = prepareAffixIncomePlan(request)
-    try {
-        return await evaluateAffixPlanWasm(plan, request)
-    } catch (cause) {
-        if (!(cause instanceof WasmUnavailableError)) throw cause
-        return evaluateAffixPlanTs(plan, request)
-    }
+    return evaluateAffixPlanWasm(plan, request)
 }

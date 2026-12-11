@@ -1,6 +1,3 @@
-// worker realm 里必须显式加载 helper：它负责注册 CharBuild.createTeamResolver，
-// 否则 TS 回退路径重建出的构筑解析不了「角色名::属性」，跨角色表达式会静默算成 0。
-import "@/data/CharBuildHelper"
 import {
     type CharSettings,
     normalizeCharSettings,
@@ -13,18 +10,15 @@ import {
     transcendGearKeyOf,
     withGearItem,
 } from "@/data"
-import { applyInventoryEffectLevels, runWasmIncome, WasmUnavailableError } from "@/data/CalcWasm"
-import { createAssistBuildFromSettings, createCharBuildFromSettings } from "@/data/CharBuildHelper"
+import { applyInventoryEffectLevels, runWasmIncome } from "@/data/CalcWasm"
 import type { CharBuildInvSnapshot } from "@/data/leveled/LeveledHelpers"
 
 /**
  * 升华装备收益的计算内核（worker 侧）：
  * 请求只携带纯数据（宿主设置 + 基准 / 候选装备组），装配准备（归一化 / suppress 载荷 /
  * 背包特效等级物化）全部在这里完成；wasm 引擎单次 `dobcc_income` 批量求出基准各侧 +
- * 全部候选各侧，模块不可用时整体回退 TS（执行错误上报，不回退——与 buff 收益同口径）。
- *
- * wasm 会话建表使用 worker 自己的数据表（生产构建经数据包自水合与页面同包）；
- * TS 回退同样读 worker 数据表。
+ * 全部候选各侧。执行错误上报（不回退——与 buff 收益同口径）；
+ * TS 参考实现（oracle）在 `income-oracle.ts`，只服务 parity 测试。
  */
 
 /** 收益请求的单个候选 */
@@ -191,110 +185,15 @@ export async function evaluatePlanWasm(plan: GearIncomePlan, charId: number): Pr
     })
 }
 
-/** TS 回退的逐侧装配：工厂装配（主控 / 协战 peer），收益与生存评分共用 */
-export function createIncomeSideBuild(
-    settings: CharSettings,
-    side: TranscendSlotGroup,
-    charId: number,
-    inv: CharBuildInvSnapshot | undefined,
-    suppress?: TranscendGearSuppress
-) {
-    return side === "main"
-        ? createCharBuildFromSettings(charId, settings, inv, undefined, "main", undefined, { transcendSuppress: suppress })
-        : createAssistBuildFromSettings(settings, side, inv, { mainCharId: charId, transcendSuppress: suppress })
-}
-
-/** TS 回退的逐侧求值：工厂装配 + 目标表达式校验 + calculate */
-export function evaluateIncomeSideTs(
-    settings: CharSettings,
-    side: TranscendSlotGroup,
-    charId: number,
-    inv: CharBuildInvSnapshot | undefined,
-    suppress?: TranscendGearSuppress
-): { build?: ReturnType<typeof createIncomeSideBuild>; value?: number; error?: string } {
-    try {
-        const build = createIncomeSideBuild(settings, side, charId, inv, suppress)
-        if (!build) return { error: "build-unavailable" }
-        const invalid = build.validateAST(build.targetFunction ?? "")
-        if (invalid) return { error: invalid }
-        const value = build.calculate()
-        if (!Number.isFinite(value)) return { error: "damage-not-finite" }
-        return { build, value }
-    } catch (cause) {
-        return { error: cause instanceof Error ? cause.message : String(cause) }
-    }
-}
-
 /**
- * TS 回退的装备者生存评分（无伤害收益时的替代目标）：装配失败返回 null。
- * `生命回复` 不在引擎属性表（展示字段），评分只用有效生命。
- * @param settings 已归一化 / 物化的完整配置（含候选装备组）
- * @param side 装备所属构筑位
- * @param charId 主控角色 id
- * @param inv 背包快照
- * @returns 有效生命 + 10 × 生命回复；不可装配时 null
- */
-export function evaluateSideSurvivalTs(
-    settings: CharSettings,
-    side: TranscendSlotGroup,
-    charId: number,
-    inv?: CharBuildInvSnapshot
-): number | null {
-    try {
-        const build = createIncomeSideBuild(settings, side, charId, inv)
-        if (!build) return null
-        const attrs = build.calculateAttributes()
-        return attrs.有效生命 ?? 0
-    } catch {
-        return null
-    }
-}
-
-/**
- * 评估一份装备组的装备者生存评分（TS 回退；归一化 / 背包物化与收益内核同口径）。
- * @param context 宿主上下文
- * @param gear 该侧完整装备组
- * @returns 生存评分；不可装配时 null
- */
-export function evaluateGearSurvival(context: GearIncomeBatchContext, gear: TranscendGearGroup): number | null {
-    const normalized = applyInventoryEffectLevels(normalizeCharSettings(context.settings), context.charId, context.inv)
-    return evaluateSideSurvivalTs(withGearGroup(normalized, context.side, gear), context.side, context.charId, context.inv)
-}
-
-/**
- * TS 回退求值（wasm 模块不可用时）：与 wasm 路径同一计划，逐配置逐侧工厂装配求和。
- * @param plan 求值计划
- * @param charId 主控角色 id
- * @param inv 背包快照（useGlobal 为假的侧由 effectConfig 取等级，为真的侧已被计划物化；工厂按 inv 原样处理）
- * @returns 基准合计 + key → 合计差分 + 逐项失败
- */
-export function evaluatePlanTs(plan: GearIncomePlan, charId: number, inv?: CharBuildInvSnapshot): GearIncomeComputeResult {
-    return reducePlanTotals(plan, config => {
-        let total = 0
-        for (const side of plan.sides.sides) {
-            const result = evaluateIncomeSideTs(config.settings, side, charId, inv, config.suppress)
-            if (result.value === undefined) return { error: result.error ?? "build-unavailable" }
-            total += result.value
-        }
-        return { total }
-    })
-}
-
-/**
- * 计算收益请求：wasm 引擎优先，模块不可用（且仅此时）整体回退 TS。
- * wasm 执行错误原样上抛（不回退——Rust / TS 数值等价由 parity 测试保证，
+ * 计算收益请求（wasm）：执行错误原样上抛（不回退——Rust / TS 数值等价由 parity 测试保证，
  * 执行错误说明输入本身有问题，用 TS 结果顶替会掩盖错误）。
  * @param request 收益计算请求
  * @returns 基准合计 + key → 合计差分 + 逐项失败；基准不可求值时 error
  */
 export async function computeGearIncomes(request: GearIncomeComputeRequest): Promise<GearIncomeComputeResult> {
     const plan = prepareIncomePlan(request)
-    try {
-        return { ...(await evaluatePlanWasm(plan, request.charId)), target: plan.sides.target }
-    } catch (cause) {
-        if (!(cause instanceof WasmUnavailableError)) throw cause
-        return { ...evaluatePlanTs(plan, request.charId, request.inv), target: plan.sides.target }
-    }
+    return { ...(await evaluatePlanWasm(plan, request.charId)), target: plan.sides.target }
 }
 
 /** 多批次装备候选求值的共享输入（宿主设置只归一化一次，基准装备组可逐批推进） */

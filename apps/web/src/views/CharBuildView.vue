@@ -80,7 +80,7 @@ import {
     resolveSideEffectiveSkillLevels,
     resolveTranscendEffectsForSettings,
 } from "@/data/CharBuildHelper"
-import { createWorkerSnapshot } from "@/data/CharBuildSnapshot"
+import { type CharBuildWorkerSnapshot, createWorkerSnapshot } from "@/data/CharBuildSnapshot"
 import { charExtraExcelWeapon } from "@/data/d/charext.data"
 import { MaxMonsterLevelLimit } from "@/data/d/const.data"
 import { getModBuffLvFromSetting, getWBuffLvFromSetting } from "@/data/effectLv"
@@ -346,7 +346,7 @@ const buffOptions = computed(() => {
                 const b = charSettings.value.buffs.find(b => b[0] === v.label)
                 const storedLv = b?.[1] ?? v.value.等级
                 const coverage = b?.[2] ?? 1
-                const value = createBuffOrSkip(v.label, storedLv, charSettings.value.customBuff, coverage, resolveBuffLevel.value)
+                const value = createBuffOrSkip(v.label, storedLv, charSettings.value.customBuff, coverage)
                 if (!value) return undefined
                 return {
                     value,
@@ -354,6 +354,8 @@ const buffOptions = computed(() => {
                     limit: v.limit,
                     description: v.description,
                     lv: value.等级,
+                    // 展示用技能等级（不改写 BUFF 等级）
+                    sourceLv: resolveBuffLevel.value(value),
                     coverage,
                     buff: v.buff,
                 }
@@ -887,8 +889,10 @@ function scheduleTraceIncomes(): void {
         if (!items.length || !isCharBuildReady.value) return
         const id = ++traceIncomeRequestId
         requestBuildTraceIncomes({
-            // worker 需要可结构化克隆的纯数据：settings 用 JSON 洗消后下发（不再携带构筑快照）
+            // worker 需要可结构化克隆的纯数据：settings 用 JSON 洗消后下发；
+            // 快照携带实际生效的特效等级（useGlobal 时配置只有上限）
             settings: JSON.parse(JSON.stringify(charSettings.value)),
+            build: createWorkerSnapshot(charBuild.value) as CharBuildWorkerSnapshot,
             charId: selectedCharId.value,
             items,
         })
@@ -3336,7 +3340,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                 </div>
             </header>
             <div
-                class="flex-1 flex flex-col overflow-y-auto sm:overflow-hidden"
+                class="flex-1 flex flex-col overflow-y-auto sm:overflow-hidden [overflow-anchor:none]"
                 :class="targetDock === 'right' ? 'lg:grid lg:grid-rows-[minmax(0,1fr)]' : 'sm:flex-row'"
                 :style="targetGridStyle"
                 :data-char-layout="targetDock === 'right' ? 'three-column' : 'two-column'"

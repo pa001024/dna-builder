@@ -837,7 +837,7 @@ impl<'a> BuildContext<'a> {
     /// 返回 `None` 表示关键数据缺失（角色记录/武器记录查不到），调用方应提示而不是崩。
     /// 请求未携带 `transcendEffects` 载荷时，装备来源 BUFF 由 Rust 按完整 settings 直接派生。
     pub fn new(tables: &'a BuildTables, char_id: i64, settings: &CharSettings) -> Option<Self> {
-        Self::assemble(tables, char_id, settings, &[], None, None, None)
+        Self::assemble(tables, char_id, settings, &[], None, None)
     }
 
     /// 带预计算装备来源 / 溯源效果的装配（协战 peer 用：上下文取主控完整 settings）。
@@ -847,7 +847,6 @@ impl<'a> BuildContext<'a> {
         settings: &CharSettings,
         carried: Vec<crate::models::LeveledBuff>,
         trace: crate::trace_effects::TraceCollect,
-        buff_levels: Option<Vec<f64>>,
     ) -> Option<Self> {
         Self::assemble(
             tables,
@@ -856,7 +855,6 @@ impl<'a> BuildContext<'a> {
             &[],
             Some(carried),
             Some(trace),
-            buff_levels,
         )
     }
 
@@ -869,7 +867,7 @@ impl<'a> BuildContext<'a> {
         settings: &CharSettings,
         excluded: &[crate::buff_exclusion::BuffExclusion],
     ) -> Option<Self> {
-        Self::assemble(tables, char_id, settings, excluded, None, None, None)
+        Self::assemble(tables, char_id, settings, excluded, None, None)
     }
 
     /// `new` / `new_excluding` 的公共装配体。
@@ -880,7 +878,6 @@ impl<'a> BuildContext<'a> {
         excluded: &[crate::buff_exclusion::BuffExclusion],
         carried: Option<Vec<crate::models::LeveledBuff>>,
         trace: Option<crate::trace_effects::TraceCollect>,
-        buff_levels: Option<Vec<f64>>,
     ) -> Option<Self> {
         crate::prof!("context::new");
         // 兜底：直接装配（收益 / 自动配装 / 技能字段）也可能携带原始升华配置。
@@ -992,27 +989,6 @@ impl<'a> BuildContext<'a> {
             endgame_cap_exit: false,
             compile_digest_cache: None,
         };
-
-        // `等级来源`：手动 BUFF 等级取来源侧有效技能等级（wasm 请求不再预改写）；
-        // 协战 peer 由主控上下文预算后传入，避免 team 字段清空后无法跨侧解析。
-        let legacy_payload = settings
-            .transcend_effects
-            .as_ref()
-            .is_some_and(|payload| !payload.excludes_carried && !payload.excludes_trace);
-        if !legacy_payload {
-            crate::prof!("ctxnew::buff_levels");
-            let buff_levels = buff_levels.unwrap_or_else(|| {
-                crate::buff_level::resolve_side_buff_levels(
-                    tables,
-                    settings,
-                    settings.transcend_side,
-                    Some(char_id),
-                )
-            });
-            for (entry, level) in context.settings.buffs.iter_mut().zip(buff_levels) {
-                entry.1 = level;
-            }
-        }
 
         // 升华词条技能替换先于同律武器派生：同律吃替换后的字段
         if let Some(effects) = transcend_effects {
@@ -3946,8 +3922,12 @@ impl<'a> BuildContext<'a> {
         crate::prof!("apply_buff_attr::writeback");
         let mut changed = false;
         for (index, key, value) in computed {
-            let coverage = self.buffs[index].coverage;
-            let next = if value.is_finite() { value } else { 0.0 } * coverage;
+            // 表达式按单层值书写：与静态数值同一等级缩放（a / b / lx / ratio / coverage）
+            let scale = self.buffs[index].level_scale();
+            let mut next = if value.is_finite() { value } else { 0.0 } * scale;
+            if key == "神智回复" || key == "单次神智回复" {
+                next = next.round();
+            }
             if self.buffs[index].props.get(&key).copied() != Some(next) {
                 if verified {
                     crate::prof::incr("wb::verify_write");
@@ -4347,7 +4327,7 @@ fn derive_peer_settings(
 
 /// 按 `createAssistBuildFromSettings` 口径装配某一协战侧的 peer 上下文。
 /// 收益计算的逐侧目标值求值与 `build_peer_context` 共用同一装配：
-/// restricted 命名空间、跨侧装备来源 / 溯源 / `等级来源` 均从主控完整 settings 派生。
+/// restricted 命名空间、跨侧装备来源 / 溯源均从主控完整 settings 派生。
 /// 返回 `None` 表示该侧不可查询（未配置角色 / 无武器 / 缺 loadout / 装配失败）。
 pub fn assemble_assist_side<'a>(
     tables: &'a BuildTables,
@@ -4394,19 +4374,12 @@ pub fn assemble_assist_side<'a>(
     } else {
         crate::trace_effects::TraceCollect::default()
     };
-    let buff_levels = crate::buff_level::resolve_side_buff_levels(
-        tables,
-        settings,
-        side_group,
-        Some(main_char_id),
-    );
     let mut peer = BuildContext::new_with_extras(
         tables,
         char_id,
         &peer_settings,
         carried,
         trace,
-        Some(buff_levels),
     )?;
     peer.restricted_namespaces = true;
     Some(Box::new(peer))

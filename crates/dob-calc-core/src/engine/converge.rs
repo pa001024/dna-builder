@@ -146,7 +146,8 @@ pub(crate) struct ExprWriter {
     own_capped: Option<usize>,
     /// 写入键（构建期驻留——镜像刷新/回写共享）。
     key: &'static str,
-    coverage: f64,
+    /// 等级缩放（v1 写回 `level_scale()` 逐字：层数 × a/b/lx 系数 × 精炼 × 覆盖率）。
+    scale: f64,
     /// live props 的镜像（变更检测与回写；非参与 buff 写不进写态槽时镜像是唯一真值）。
     mirror: Option<f64>,
 }
@@ -437,7 +438,7 @@ fn build_expr_writers(
             // 模板覆盖外的 buff（不应出现——探针槽固定预留；防御性回退）
             return None;
         }
-        let coverage = ctx.buffs[buff_pos].coverage;
+        let scale = ctx.buffs[buff_pos].level_scale();
         let own_idx = *own_index.entry(buff_pos).or_insert_with(|| {
             owns.push(
                 CAPPED_SKILL_ATTRS
@@ -499,7 +500,7 @@ fn build_expr_writers(
                 own_idx,
                 own_capped,
                 key: crate::attrmap::intern(key),
-                coverage,
+                scale,
                 mirror,
             });
         }
@@ -726,7 +727,7 @@ fn refresh_writer_mirrors(ctx: &BuildContext<'_>, writers: &mut Writers, plan: &
     for writer in writers.exprs.iter_mut() {
         if let Some(buff) = ctx.buffs.get(writer.buff_pos) {
             writer.mirror = buff.props.get(writer.key).copied();
-            writer.coverage = buff.coverage;
+            writer.scale = buff.level_scale();
             writers.owns[writer.own_idx] =
                 CAPPED_SKILL_ATTRS.map(|(key, _)| buff.props.get(key).copied().unwrap_or(0.0));
         }
@@ -999,7 +1000,10 @@ impl<'a> BuildContext<'a> {
                         input_values.push(value);
                     }
                     let value = writer.program.eval(&input_values, &mut buf);
-                    let next = if value.is_finite() { value } else { 0.0 } * writer.coverage;
+                    let mut next = if value.is_finite() { value } else { 0.0 } * writer.scale;
+                    if writer.key == "神智回复" || writer.key == "单次神智回复" {
+                        next = next.round();
+                    }
                     // 变更检测对照镜像（coverage 乘法在比对前——v1 写回口径逐字）
                     if writer.mirror != Some(next) {
                         writes.push((writer.buff_pos, writer.pos, Some(next)));

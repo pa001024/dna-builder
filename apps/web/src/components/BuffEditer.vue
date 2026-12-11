@@ -25,6 +25,8 @@ interface BuffOption {
     label: string
     value: LeveledBuff
     lv: number
+    /** `等级来源` 解析出的技能等级（展示用） */
+    sourceLv?: number
     limit?: string | number
     description?: string
     /** 覆盖率（0-1，默认1表示100%） */
@@ -291,6 +293,7 @@ function getDisabledBy(buff: LeveledBuff) {
                     :title="buff.label"
                     :buff="buff.display"
                     :lv="buff.lv"
+                    :source-lv="buff.sourceLv"
                     :description="buff.description"
                     selected
                     :income="buff.income"
@@ -310,6 +313,7 @@ function getDisabledBy(buff: LeveledBuff) {
                     :title="buff.label"
                     :buff="buff.display"
                     :lv="buff.lv"
+                    :source-lv="buff.sourceLv"
                     :description="buff.description"
                     :income="buff.income"
                     @set-buff-lv="setBuffLv"

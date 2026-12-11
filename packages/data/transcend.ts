@@ -1,4 +1,3 @@
-import { ALL_ELEMENT_WEAKNESS_KEY, ELEMENT_WEAKNESS_KEYS } from "./CharBuild"
 import type { CharSkillLevels } from "./charSettings"
 import { affixes, charMap, inlays, slots, talents, uniqueEquips, weaponNameMap } from "./d"
 import charData from "./d/char.data"
@@ -6,7 +5,12 @@ import type { DnaSeasonAffix, DnaSeasonAffixAttr } from "./d/dnaseasonequip.data
 import type { DnaSeasonTalent } from "./d/dnaseasonprogress.data"
 import type { Buff, BuffTeammateScope } from "./data-types"
 import { isGearEffectToggleOn } from "./effectLv"
-import { ADDITIONAL_DAMAGE_ELEMENT_KEYS, SELF_ADDITIONAL_DAMAGE_KEY } from "./leveled/additionalDamage"
+import {
+    ADDITIONAL_DAMAGE_ELEMENT_KEYS,
+    ALL_ELEMENT_WEAKNESS_KEY,
+    ELEMENT_WEAKNESS_KEYS,
+    SELF_ADDITIONAL_DAMAGE_KEY,
+} from "./leveled/additionalDamage"
 import { LeveledBuff } from "./leveled/LeveledBuff"
 import { mergeSkillReplacement, type SkillReplacement } from "./leveled/LeveledSkill"
 import { isSkillLevelAttrKey, resolveEffectiveSkillLevels, SKILL_LEVEL_ATTR_KEYS } from "./skillLevels"
@@ -69,7 +73,7 @@ const ELEMENT_DAMAGE_ATTRS: Record<string, string> = {
 
 /**
  * 元素弱点规范名：与敌人抗性同区加算，正值为弱点。
- * 键名与 `CharBuild.ELEMENT_WEAKNESS_KEYS` 同源，避免双份字面量漂移。
+ * 键名与 `leveled/additionalDamage` 的元素键族同源，避免双份字面量漂移。
  * `WeaknessType` 只作 UI 元数据，元素信息由属性名承载（`<Element>DamagedRate`）。
  */
 const ELEMENT_WEAKNESS_ATTRS: Record<string, string> = Object.fromEntries(ELEMENT_WEAKNESS_KEYS.map(key => [key, key.slice(0, 1)]))

@@ -15,14 +15,14 @@ import {
     type WasmLogSink,
 } from "@/data/CalcWasm"
 import { getAffixById, getAffixSummaryParts, getSlotName } from "@/utils/transcendence-gear"
-import { type AutoGearContext, type AutoGearResult, materializeAutoGearGroups } from "./auto-gear"
+import { type AutoGearContext, type AutoGearResult, materializeAutoGearGroups } from "./auto-gear-materialize"
 import { getUniqueEquipOptions } from "./catalog"
 import { getBaseAffix, getRandomAffixPool } from "./generation"
 
 /**
  * 升华装备自动生成的原生引擎入口：请求准备（归一化 / 背包特效等级物化 / 参与侧）在 worker 内完成，
  * 搜索全程走 `dobcc_autogear`，结果按做装口径物化成装备组。
- * wasm 不可用时由调用方回退 TS 路径；wasm 执行错误原样上抛。
+ * wasm 执行错误原样上抛（不回退）。
  */
 
 /** 收集本批生成可能出现在日志里的展示名（部位 / 词条 / 暗金 / 宝石）。 */
@@ -86,7 +86,7 @@ export function buildAutoGearNativeRequest(contexts: readonly AutoGearContext[])
 }
 
 /**
- * 原生引擎生成整套装备（不可用时抛 `WasmUnavailableError`，由调用方回退 TS）。
+ * 原生引擎生成整套装备（模块不可用时抛 `WasmUnavailableError`；TS oracle 见 `auto-gear.ts`）。
  * @param contexts 各侧上下文
  * @param onLog 进度日志（Rust 搜索期间逐行推送）
  * @returns side → 新装备组 + 逐槽日志

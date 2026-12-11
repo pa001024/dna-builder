@@ -128,9 +128,9 @@ describe("菲娜机制建模（精确表）", () => {
         expect(traceBuff(full, FEINA_ID, "菲娜3溯")?.values.E技能等级).toBe(2)
         expect(traceBuff(full, FEINA_ID, "菲娜5溯")?.values.Q技能等级).toBe(2)
         expect(fullBuild.buffs.some(buff => buff.名称 === "溯源技能等级")).toBe(false)
-        // Q 等级 10 → 12：单元素追加伤害 0.15 → 0.172
+        // Q 等级 10 → 12：单元素追加伤害 0.15 → 0.172（数值由技能字段表达式联动，等级是真实层数恒 1）
         const qBuff = fullBuild.buffs.find(buff => buff.名称 === "菲娜Q")!
-        expect(qBuff.等级).toBe(12)
+        expect(qBuff.等级).toBe(1)
         expect(fullBuild.prepareBuff(qBuff).values.水属性追伤).toBeCloseTo(0.172, 10)
     })
 
@@ -738,10 +738,10 @@ describe("溯源规则与字段覆盖", () => {
         const tsTeam = build.buffs.find(buff => buff.名称 === "菲娜被动(团队)")!
         expect(carriedTeamBuff.values.增伤).toBeCloseTo(tsTeam.values.增伤, 10)
 
-        // 自身 BUFF：表达式按 45 层覆盖，等级取 P 有效等级
+        // 自身 BUFF：表达式按 45 层覆盖，等级保留存档真实层数（非技能等级镜像）
         const carriedSelf = payload.main.buffs.find(buff => buff.data.名称 === "菲娜被动(自身)")!
         expect(String(carriedSelf.data.attr?.光属性追伤)).toContain("45*")
-        expect(carriedSelf.level).toBe(build.skillLevel[2])
+        expect(carriedSelf.level).toBe(1)
         const tsSelf = build.buffs.find(buff => buff.名称 === "菲娜被动(自身)")!
         expect(build.prepareBuff(new LeveledBuff(carriedSelf.data, carriedSelf.level)).values.光属性追伤).toBeCloseTo(
             build.prepareBuff(tsSelf).values.光属性追伤,
